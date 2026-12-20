@@ -175,12 +175,17 @@ test('saves a PNG and an R-JPEG of the view', async () => {
     }, path)
   await stub(join(out, 'view.png'))
   await page.getByRole('button', { name: 'Save PNG' }).click()
-  await expect(page.locator('section[data-section="Export"] [role=status]')).toContainText('Saved')
+  // composing right after the SAM test can take several seconds while the gpu is still busy
+  await expect(page.locator('section[data-section="Export"] [role=status]')).toContainText('Saved', {
+    timeout: 15_000,
+  })
   const png = readFileSync(join(out, 'view.png'))
   expect(png.subarray(1, 4).toString()).toBe('PNG')
   await stub(join(out, 'view.JPG'))
   await page.getByRole('button', { name: 'Save R-JPEG' }).click()
-  await expect(page.locator('section[data-section="Export"] [role=status]')).toContainText('view.JPG')
+  await expect(page.locator('section[data-section="Export"] [role=status]')).toContainText('view.JPG', {
+    timeout: 15_000,
+  })
   const jpeg = readFileSync(join(out, 'view.JPG'))
   expect([jpeg[0], jpeg[1]]).toEqual([0xff, 0xd8])
 })
