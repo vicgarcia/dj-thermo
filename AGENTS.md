@@ -18,6 +18,8 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 | `src/renderer/src/state.tsx` | app state (screens, scan, selection, per-shot settings), in memory |
 | `src/renderer/src/grid/` | home screen and the folder grid |
 | `src/renderer/src/viewer/` | the single-shot viewer |
+| `src/renderer/src/export/` | export composition (underlay + thermal + overlay + legend) and PNG / R-JPEG encoding |
+| `src/renderer/src/sam/` | the page-side `SamApi` client the viewer uses |
 | `src/renderer/src/workers/` | `decode`, `align`, `sam` workers, typed via `rpc.ts`, shared through `clients.ts` |
 | `tests/fixtures/` | a sample M4T thermal + visual pair, and `golden/` outputs from the Python library |
 | `tests/e2e/` | Playwright tests against the built app |
