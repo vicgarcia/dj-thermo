@@ -90,7 +90,8 @@ export function registerIpc(): void {
     if (!canRead(path)) throw new Error(`readFile: ${basename(path)} was not opened in this session`)
     const info = await stat(path)
     if (!info.isFile() || info.size > MAX_READ_BYTES) throw new Error(`readFile: ${basename(path)} is not a readable image`)
-    return new Uint8Array(await readFile(path))
+    // a Buffer crosses ipc as a Uint8Array; no copy needed here
+    return readFile(path)
   })
 
   handle(IPC.readModel, (_window, name) =>
