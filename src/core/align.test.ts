@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { GOLDEN, goldenMeta, goldenTemps, readBytes } from '../../tests/fixtures.ts'
+import {
+  GOLDEN,
+  goldenMeta,
+  goldenTemps,
+  readBytes,
+  THERMAL_PATH,
+  VISUAL_PATH,
+} from '../../tests/fixtures.ts'
 import {
   edges,
   FIT_SCALE_RANGE,
@@ -13,6 +20,7 @@ import {
   nominalScale,
   resampleBox,
 } from './align.ts'
+import { readExif } from './exif.ts'
 
 // written by scripts/align_fixture.py: the sample visual frame, gray, downscaled 4x
 function goldenVisual(): GrayImage {
@@ -24,6 +32,14 @@ describe('nominalScale', () => {
   it('is the visual focal over the thermal focal', () => {
     // M4T: 52 mm-equivalent thermal, 24 mm-equivalent wide
     expect(nominalScale(52, 24)).toBeCloseTo(goldenMeta().nominal_scale, 12)
+  })
+
+  it('gives the golden scale from the sample pair focal lengths', () => {
+    const thermal = readExif(readBytes(THERMAL_PATH)).focalLength35mm
+    const visual = readExif(readBytes(VISUAL_PATH)).focalLength35mm
+    expect(thermal).not.toBeNull()
+    expect(visual).not.toBeNull()
+    expect(nominalScale(thermal!, visual!)).toBeCloseTo(goldenMeta().nominal_scale, 12)
   })
 })
 
