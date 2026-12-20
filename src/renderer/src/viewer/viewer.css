@@ -1,0 +1,168 @@
+/* the single-shot viewer: header, stage, and the tool panel on the right (as the old web viewer) */
+
+.viewer {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* doubles as the window drag area under the hidden-inset title bar; leaves room for the traffic lights */
+.viewer-header {
+  flex: none;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 0 84px;
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.viewer-header button { -webkit-app-region: no-drag; padding: 2px 10px; }
+.viewer-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viewer-position { color: var(--muted); font: 12px ui-monospace, Menlo, monospace; }
+.viewer-steps { display: flex; gap: 4px; margin-left: auto; }
+
+.viewer-status { padding: 24px; }
+
+.viewer-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 16px;
+  padding: 16px;
+}
+
+/* ---- stage ---- */
+
+.stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  min-height: 300px;
+}
+.stage .frame { position: relative; cursor: crosshair; touch-action: none; }
+.stage .layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* one crisp block per thermal pixel */
+.stage .layer.thermal, .stage .layer.masks { image-rendering: pixelated; }
+.stage .readout {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .7);
+  font: 12px ui-monospace, Menlo, monospace;
+  pointer-events: none;
+  display: none;
+  white-space: pre;
+}
+
+/* ---- panel ---- */
+
+.viewer-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.viewer-panel .panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px;
+}
+.viewer-panel h2 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+.viewer-panel h2:hover, .viewer-panel h2:focus-visible { color: var(--text); outline: none; }
+.viewer-panel h2 svg { width: 12px; height: 12px; transition: transform .15s; }
+.viewer-panel .collapsed h2 { margin-bottom: 0; }
+.viewer-panel .collapsed h2 svg { transform: rotate(-90deg); }
+
+.viewer-panel label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+.viewer-panel select,
+.viewer-panel input[type=number],
+.viewer-panel input[type=text],
+.viewer-panel button {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font: inherit;
+}
+.viewer-panel button:hover:not(:disabled) { border-color: var(--muted); }
+.viewer-panel button:disabled { opacity: .5; cursor: default; }
+.viewer-panel select.wide { width: 100%; }
+.viewer-panel input[type=number] { width: 80px; text-align: right; font-family: ui-monospace, Menlo, monospace; }
+.viewer-panel input[type=range] { width: 100%; accent-color: var(--accent); }
+.viewer-panel input[type=checkbox] { accent-color: var(--accent); }
+
+.viewer-panel .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.viewer-panel .seg button, .viewer-panel .split button { flex: 1; }
+/* a selected tool: dark, orange outline and label */
+.viewer-panel .seg button.on { border-color: var(--accent); color: var(--accent); }
+.viewer-panel .seg button.on:hover { background: rgba(255, 159, 28, .12); }
+
+.viewer-panel .hint { color: var(--muted); font-size: 11px; margin: 6px 0 0; }
+.viewer-panel .hint.error { color: #ff6b6b; }
+.viewer-panel .info {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-left: 2px solid var(--accent);
+  background: var(--bg);
+  border-radius: 0 4px 4px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.viewer-panel .mono { font: 12px ui-monospace, Menlo, monospace; }
+
+.viewer-panel .files { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+.viewer-panel .files dt { color: var(--muted); }
+.viewer-panel .files dd {
+  margin: 0;
+  font: 11px/1.6 ui-monospace, Menlo, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewer-panel .histogram { width: 100%; height: 110px; display: block; cursor: ew-resize; touch-action: none; }
+.viewer-panel .ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font: 11px ui-monospace, Menlo, monospace;
+  margin: 6px 0 12px;
+}
+.viewer-panel .band-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+
+/* item lists (masks, probes) */
+.viewer-panel .items { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.viewer-panel .items li { border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; background: var(--bg); }
+.viewer-panel .items li.mask { cursor: pointer; }
+.viewer-panel .items li.active { border-color: var(--accent); }
+.viewer-panel .items .head { display: flex; align-items: center; gap: 8px; }
+.viewer-panel .items .head b { flex: 1; }
+.viewer-panel .items .head input[type=text] { flex: 1; min-width: 0; padding: 2px 6px; font-weight: 600; }
+.viewer-panel .items .head label { margin: 0; gap: 4px; color: var(--muted); font-size: 11px; }
+.viewer-panel .items .head button { padding: 0 6px; line-height: 18px; color: var(--muted); }
+.viewer-panel .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }

@@ -240,7 +240,7 @@ const FILL_ALPHA = 20 // faint fill so the thermal colors stay readable
 const ACTIVE_FILL_ALPHA = 40
 
 // RGBA at grid size: each visible mask as an outline in its color plus a faint fill
-export function tintRgba(set: MaskSet): Uint8ClampedArray {
+export function tintRgba(set: MaskSet): Uint8ClampedArray<ArrayBuffer> {
   const { width, height } = set
   const out = new Uint8ClampedArray(width * height * 4)
   for (const mask of set.list) {
@@ -272,7 +272,7 @@ const PREVIEW_SUBTRACT: [number, number, number] = [255, 80, 80]
 const PREVIEW_ALPHA = 110
 
 // RGBA for a pending SAM mask: orange to add, red to subtract
-export function previewRgba(preview: Uint8Array, subtract: boolean): Uint8ClampedArray {
+export function previewRgba(preview: Uint8Array, subtract: boolean): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(preview.length * 4)
   const [r, g, b] = subtract ? PREVIEW_SUBTRACT : PREVIEW_ADD
   for (let i = 0; i < preview.length; i++) {
@@ -291,7 +291,7 @@ const GRAY_LOW_QUANTILE = 0.01
 const GRAY_HIGH_QUANTILE = 0.99
 
 // RGBA at thermal size for SAM when there's no visual: grayscale over p1–p99 of the whole frame
-export function thermalGrayRgba(temps: Float32Array): Uint8ClampedArray {
+export function thermalGrayRgba(temps: Float32Array): Uint8ClampedArray<ArrayBuffer> {
   const sorted = Float32Array.from(temps).sort()
   const quantile = (p: number) => sorted[Math.floor(p * (sorted.length - 1))]
   const lo = quantile(GRAY_LOW_QUANTILE)

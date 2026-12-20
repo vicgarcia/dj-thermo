@@ -1,0 +1,178 @@
+// segment anything for the mask tool. embeds the image SAM should see once per shot (the aligned
+// visual when the underlay is available, else a grayscale render of the temperatures), then
+// predicts a mask per click or box. ports samEnsure / samPredict from the old masks.js
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { SamBox, SamEmbedResult, SamPoint, ThermalFrame } from '@shared/types.ts'
+import { sam } from '../sam/client.ts'
+import { resampleMask, thermalGrayRgba } from './masks.ts'
+
+export type SamPrompt = { points: SamPoint[]; box: SamBox | null } // grid px
+
+type Source = 'visual' | 'thermal'
+type Embedding = { key: string; result: SamEmbedResult }
+
+// embeddings by "<shot id>|<source>", for the session (sam's own cache may evict them: predict then
+// returns null and the image is embedded again)
+const embeddings = new Map<string, SamEmbedResult>()
+
+const STATUS_POLL_MS = 2000
+const EMPTY_PROMPT: SamPrompt = { points: [], box: null }
+
+export type SamControl = {
+  ready: boolean // the model can run; false disables the tool
+  status: string
+  prompt: SamPrompt
+  preview: Uint8Array | null // grid-sized
+  addPoint(point: SamPoint): void
+  setBox(box: SamBox): void
+  clear(): void
+}
+
+type Input = {
+  shotId: string
+  frame: ThermalFrame
+  visual: ImageBitmap | null // the aligned underlay, at grid size
+  gridWidth: number
+  gridHeight: number
+  active: boolean // the SAM tool is selected
+}
+
+async function sourceBitmap(input: Input, source: Source): Promise<ImageBitmap> {
+  // a copy: the sam client may transfer what it's given, and the underlay must stay drawable
+  if (source === 'visual') return createImageBitmap(input.visual!)
+  const { frame } = input
+  const small = new OffscreenCanvas(frame.width, frame.height)
+  small.getContext('2d')!.putImageData(new ImageData(thermalGrayRgba(frame.temps), frame.width, frame.height), 0, 0)
+  const big = new OffscreenCanvas(input.gridWidth, input.gridHeight)
+  big.getContext('2d')!.drawImage(small, 0, 0, input.gridWidth, input.gridHeight)
+  return createImageBitmap(big)
+}
+
+export function useSam(input: Input): SamControl {
+  const [ready, setReady] = useState(false)
+  const [status, setStatus] = useState('Checking Segment Anything…')
+  const [prompt, setPrompt] = useState<SamPrompt>(EMPTY_PROMPT)
+  // the latest prompt, for building the next one outside a render
+  const promptRef = useRef<SamPrompt>(EMPTY_PROMPT)
+  const [preview, setPreview] = useState<Uint8Array | null>(null)
+  const inputRef = useRef(input)
+  inputRef.current = input
+  const seq = useRef(0)
+  const source: Source = input.visual ? 'visual' : 'thermal'
+
+  // poll until the model is ready or reports an error
+  useEffect(() => {
+    let cancelled = false
+    let timer = 0
+    async function poll() {
+      const result = await sam.status().catch((err: Error) => ({ ready: false, backend: null, error: err.message }))
+      if (cancelled) return
+      setReady(result.ready)
+      if (result.ready) setStatus(`Ready (${result.backend})`)
+      else if (result.error) setStatus(`SAM unavailable: ${result.error}`)
+      else {
+        setStatus('Loading the Segment Anything model…')
+        timer = window.setTimeout(poll, STATUS_POLL_MS)
+      }
+    }
+    poll()
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [])
+
+  const ensure = useCallback(
+    async (fresh: boolean): Promise<Embedding | null> => {
+      const current = inputRef.current
+      const key = `${current.shotId}|${source}`
+      const cached = embeddings.get(key)
+      if (cached && !fresh) return { key, result: cached }
+      setStatus(`Encoding the ${source} image…`)
+      try {
+        const result = await sam.embed(await sourceBitmap(current, source))
+        embeddings.set(key, result)
+        setStatus(`Ready · segmenting the ${source} image (${result.backend}, ${Math.round(result.ms)} ms)`)
+        return { key, result }
+      } catch (err) {
+        setStatus(`SAM unavailable: ${(err as Error).message}`)
+        return null
+      }
+    },
+    [source],
+  )
+
+  // embed as soon as the tool is picked, so the first click is fast
+  useEffect(() => {
+    if (input.active && ready) void ensure(false)
+  }, [input.active, ready, ensure])
+
+  const predict = useCallback(
+    async (next: SamPrompt) => {
+      const mine = ++seq.current
+      if (!next.points.length && !next.box) {
+        setPreview(null)
+        return
+      }
+      let embedding = await ensure(false)
+      if (!embedding) return
+      const { gridWidth, gridHeight } = inputRef.current
+      const run = (result: SamEmbedResult) => {
+        // prompts are in grid px; the embedded image may be another size
+        const sx = result.width / gridWidth
+        const sy = result.height / gridHeight
+        const points = next.points.map(([x, y, label]): SamPoint => [x * sx, y * sy, label])
+        const box = next.box
+          ? ([next.box[0] * sx, next.box[1] * sy, next.box[2] * sx, next.box[3] * sy] as SamBox)
+          : undefined
+        return sam.predict(result.id, points, box)
+      }
+      setStatus('Segmenting…')
+      try {
+        let mask = await run(embedding.result)
+        if (!mask) {
+          // the embedding was evicted: encode again and retry once
+          embedding = await ensure(true)
+          if (!embedding) return
+          mask = await run(embedding.result)
+        }
+        if (mine !== seq.current) return // a newer prompt is on its way
+        if (!mask) {
+          setStatus('SAM failed: the embedding was dropped twice')
+          return
+        }
+        setPreview(resampleMask(mask.mask, mask.width, mask.height, gridWidth, gridHeight))
+        setStatus(`Score ${mask.score.toFixed(2)} · Enter or Accept adds it to the active mask`)
+      } catch (err) {
+        if (mine === seq.current) setStatus(`SAM failed: ${(err as Error).message}`)
+      }
+    },
+    [ensure],
+  )
+
+  const update = useCallback(
+    (next: SamPrompt) => {
+      promptRef.current = next
+      setPrompt(next)
+      void predict(next)
+    },
+    [predict],
+  )
+
+  const addPoint = useCallback(
+    (point: SamPoint) => update({ ...promptRef.current, points: [...promptRef.current.points, point] }),
+    [update],
+  )
+
+  const setBox = useCallback((box: SamBox) => update({ ...promptRef.current, box }), [update])
+
+  const clear = useCallback(() => {
+    seq.current++
+    promptRef.current = EMPTY_PROMPT
+    setPrompt(EMPTY_PROMPT)
+    setPreview(null)
+  }, [])
+
+  return { ready, status, prompt, preview, addPoint, setBox, clear }
+}

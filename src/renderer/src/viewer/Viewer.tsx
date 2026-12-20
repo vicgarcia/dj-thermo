@@ -1,50 +1,67 @@
 // one shot: the full set of tools from the old web viewer (modes, thresholds, underlay, masks with
 // SAM, probes, export). the visual frame is optional; without it the underlay tools are hidden.
 //
-// owner: workstream G. placeholder until then: decodes and renders with the current settings.
+// this component loads the frame and handles navigation keys; ShotView holds the tools. the
+// previous shot stays on screen until the next one has decoded, so stepping doesn't flash.
 
-import { useEffect, useRef, useState } from 'react'
-import { renderThermal } from '@core/render.ts'
-import { currentShot, settingsFor, useStore } from '../state.tsx'
-import { decodeWorker } from '../workers/clients.ts'
+import { useEffect, useState } from 'react'
+import type { Shot, ThermalFrame } from '@shared/types.ts'
+import { currentShot, useStore } from '../state.tsx'
+import { Header } from './Header.tsx'
+import { loadFrame } from './session.ts'
+import { ShotView } from './ShotView.tsx'
+import './viewer.css'
+
+type Loaded = { shot: Shot; frame: ThermalFrame }
+
+// keys typed into these must not step through shots
+const TEXT_ENTRY = 'input, select, textarea'
 
 export function Viewer() {
   const { state, dispatch } = useStore()
   const shot = currentShot(state)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const [error, setError] = useState<{ id: string; message: string } | null>(null)
 
   useEffect(() => {
     if (!shot) return
     let cancelled = false
-    setError(null)
-    window.thermo
-      .readFile(shot.thermal.path)
-      .then((bytes) => decodeWorker.decode(bytes))
-      .then((frame) => {
-        if (cancelled || !canvas.current) return
-        const rgba = renderThermal(frame, settingsFor(state, shot.id), null)
-        canvas.current.width = frame.width
-        canvas.current.height = frame.height
-        canvas.current.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(rgba), frame.width, frame.height), 0, 0)
-      })
-      .catch((err: Error) => !cancelled && setError(err.message))
+    loadFrame(shot)
+      .then((frame) => !cancelled && setLoaded({ shot, frame }))
+      .catch((err: Error) => !cancelled && setError({ id: shot.id, message: err.message }))
     return () => {
       cancelled = true
     }
-  }, [shot, state])
+  }, [shot])
+
+  // bubble phase: the stage's tools listen in the capture phase and claim Esc / Enter first
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.target instanceof Element && event.target.matches(TEXT_ENTRY)) return
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault()
+        dispatch({ type: 'step', delta: event.key === 'ArrowRight' ? 1 : -1 })
+      } else if (event.key === 'Escape') {
+        dispatch({ type: 'show-grid' })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [dispatch])
 
   if (!shot) return null
+  const failed = error?.id === shot.id ? error.message : null
   return (
-    <main className="viewer-placeholder">
-      <header className="row">
-        {state.scan && state.scan.shots.length > 1 && (
-          <button onClick={() => dispatch({ type: 'show-grid' })}>Grid</button>
-        )}
-        <span>{shot.thermal.name}</span>
-        <span className="hint">{shot.visual ? `+ ${shot.visual.name}` : 'thermal only'}</span>
-      </header>
-      {error ? <p className="error">{error}</p> : <canvas ref={canvas} />}
+    <main className="viewer">
+      <Header shot={shot} />
+      {failed ? (
+        <div className="viewer-status error">Can't read {shot.thermal.name}: {failed}</div>
+      ) : loaded ? (
+        <ShotView key={loaded.shot.id} shot={loaded.shot} frame={loaded.frame} />
+      ) : (
+        <div className="viewer-status hint">Decoding {shot.thermal.name}…</div>
+      )}
     </main>
   )
 }

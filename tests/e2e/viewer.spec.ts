@@ -1,0 +1,140 @@
+// the single-shot viewer against the built app: opens the sample thermal image from the command
+// line and drives the panels, a mask, a probe and the hover readout. screenshots land in
+// test-results/ for judging the layout against the old web viewer
+
+import { join } from 'node:path'
+import { _electron as electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
+
+const ROOT = join(import.meta.dirname, '..', '..')
+const THERMAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110418_0005_T_wp06.JPG')
+const SHOTS = join(ROOT, 'test-results')
+
+let app: ElectronApplication
+let page: Page
+
+test.beforeAll(async () => {
+  app = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), THERMAL] })
+  page = await app.firstWindow()
+  await page.setViewportSize({ width: 1440, height: 900 })
+})
+
+test.afterAll(async () => {
+  await app.close()
+})
+
+// a cheap fingerprint of the thermal canvas's pixels
+function thermalSum(): Promise<number> {
+  return page.getByTestId('thermal').evaluate((canvas: HTMLCanvasElement) => {
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    let sum = 0
+    for (let i = 0; i < data.length; i += 4) sum += data[i] * 3 + data[i + 1] * 5 + data[i + 2] * 7
+    return sum
+  })
+}
+
+// how many non-empty pixels the histogram canvas has
+function histogramInk(): Promise<number> {
+  return page.locator('canvas.histogram').evaluate((canvas: HTMLCanvasElement) => {
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    let ink = 0
+    for (let i = 3; i < data.length; i += 4) if (data[i]) ink++
+    return ink
+  })
+}
+
+test('shows the shot with every panel', async () => {
+  await expect(page.locator('.viewer-title')).toHaveText('DJI_20260920110418_0005_T_wp06.JPG')
+  for (const title of ['Image', 'Mode', 'Thresholds', 'Render', 'Masks', 'Probes', 'Export']) {
+    await expect(page.locator(`section[data-section="${title}"]`)).toBeVisible()
+  }
+  // no visual frame: no underlay panel, and the params line says so
+  await expect(page.locator('section[data-section="Underlay"]')).toHaveCount(0)
+  await expect(page.locator('.params')).toContainText('thermal only')
+  // a single shot has no grid to go back to
+  await expect(page.locator('.viewer-back')).toHaveCount(0)
+  await expect.poll(thermalSum).toBeGreaterThan(0)
+  await expect.poll(histogramInk).toBeGreaterThan(1000)
+  await page.screenshot({ path: join(SHOTS, 'viewer.png') })
+})
+
+test('mode and palette change the render', async () => {
+  const before = await thermalSum()
+  await page.getByLabel('Palette').selectOption('viridis')
+  await expect.poll(thermalSum).not.toBe(before)
+  const viridis = await thermalSum()
+  await page.getByLabel('Mode').selectOption('iso')
+  await expect(page.locator('section[data-section="Mode"] .info')).toContainText('fixed temperature steps')
+  // isotherms start on turbo, as in the old viewer
+  await expect(page.getByLabel('Palette')).toHaveValue('turbo')
+  await expect.poll(thermalSum).not.toBe(viridis)
+  await page.screenshot({ path: join(SHOTS, 'viewer-iso.png') })
+  await page.getByLabel('Mode').selectOption('abs')
+  await expect(page.getByLabel('Palette')).toHaveValue('viridis')
+})
+
+test('the threshold sliders fix the band and reset goes back to full range', async () => {
+  const max = Number(await page.getByTestId('range-max').textContent())
+  const before = await thermalSum()
+  await page.getByRole('spinbutton', { name: 'Upper' }).fill(String(max - 5))
+  await page.getByRole('spinbutton', { name: 'Upper' }).press('Enter')
+  await expect(page.locator('.band-mode .hint')).toHaveText('Fixed band')
+  await expect.poll(thermalSum).not.toBe(before)
+  await page.getByRole('button', { name: 'Reset to full range' }).click()
+  await expect(page.locator('.band-mode .hint')).toHaveText('Full range (auto)')
+})
+
+test('hovering the image reads out °C', async () => {
+  const box = (await page.getByTestId('frame').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page.getByTestId('readout')).toBeVisible()
+  await expect(page.getByTestId('readout')).toContainText('°C')
+  await expect(page.getByTestId('readout')).toContainText('(320, 256)')
+})
+
+test('a rect mask narrows the histogram range', async () => {
+  const fullMin = await page.getByTestId('range-min').textContent()
+  const fullMax = await page.getByTestId('range-max').textContent()
+  await page.getByRole('button', { name: 'Rect', exact: true }).click()
+  const box = (await page.getByTestId('frame').boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.4)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.locator('li[data-mask="M1"]')).toContainText('% of frame')
+  const min = await page.getByTestId('range-min').textContent()
+  const max = await page.getByTestId('range-max').textContent()
+  expect(min !== fullMin || max !== fullMax).toBe(true)
+  expect(Number(min)).toBeGreaterThanOrEqual(Number(fullMin))
+  expect(Number(max)).toBeLessThanOrEqual(Number(fullMax))
+  await page.screenshot({ path: join(SHOTS, 'viewer-mask.png') })
+  // un-applying it restores the full range
+  await page.locator('li[data-mask="M1"] input[type=checkbox]').first().uncheck()
+  await expect(page.getByTestId('range-max')).toHaveText(fullMax!)
+  await page.keyboard.press('Escape')
+})
+
+test('a point probe lists its temperature', async () => {
+  await page.getByRole('button', { name: 'Point', exact: true }).click()
+  const box = (await page.getByTestId('frame').boundingBox())!
+  await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.25)
+  const item = page.locator('li[data-probe="P1"]')
+  await expect(item).toContainText(/-?\d+\.\d\d °C/)
+  await expect(item).toContainText('at (160, 128)')
+  await page.getByRole('button', { name: 'Box', exact: true }).click()
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.75, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.locator('li[data-probe="B1"]')).toContainText('max')
+  await page.keyboard.press('Escape')
+  await page.screenshot({ path: join(SHOTS, 'viewer-probes.png') })
+})
+
+test('SAM degrades to a disabled tool with its status', async () => {
+  const button = page.getByRole('button', { name: 'SAM', exact: true })
+  const status = await page.evaluate(async () => {
+    // the real client may become ready; only check the stub's degraded state
+    return document.querySelector('section[data-section="Masks"] .hint')?.textContent ?? ''
+  })
+  if (status.startsWith('SAM unavailable')) await expect(button).toBeDisabled()
+})
