@@ -10,12 +10,14 @@ export type MenuCommand =
   | 'open-folder' // ⇧⌘O
   | 'export' // ⌘E: export the current image, or the grid selection
   | 'show-grid' // ⌘G: back to the grid from the viewer
-  | 'next' // →
-  | 'prev' // ←
+  | 'next' // ⌘→
+  | 'prev' // ⌘←
 
 export type ThermoApi = {
-  // file dialog for one thermal image or a thermal + visual pair. a lone DJI _T file is paired with
-  // its _V/_W from the same folder when one exists. null when cancelled
+  // file dialog for one thermal image or a thermal + visual pair. a lone DJI frame (_T, or _V/_W/_Z)
+  // is paired with its partner from the same folder; two files are paired whatever their names.
+  // when nothing usable is found, main shows a native warning and the result has no shots. null
+  // when cancelled
   openImages(): Promise<ScanResult | null>
   // folder dialog; scans subfolders too. null when cancelled
   openFolder(): Promise<ScanResult | null>
