@@ -56,7 +56,7 @@ export function Home() {
               <path d="m3.5 16 5-5 4 4 2.5-2.5 5.5 5.5" />
             </svg>
             <span>
-              <b>Open Image…</b>
+              <b>Open Image</b>
               <small>a thermal _T file, with its visual frame if you have it</small>
             </span>
             <kbd>⌘O</kbd>
@@ -66,7 +66,7 @@ export function Home() {
               <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
             </svg>
             <span>
-              <b>Open Folder…</b>
+              <b>Open Folder</b>
               <small>a whole flight, subfolders included, as a grid</small>
             </span>
             <kbd>⇧⌘O</kbd>
