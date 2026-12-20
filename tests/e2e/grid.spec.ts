@@ -2,7 +2,7 @@
 // file) and checks the grid: rendered thumbnails, virtualization, selection, filters, batch apply,
 // the export sheet, and opening a shot in the viewer
 
-import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
@@ -155,6 +155,40 @@ test('opens the export sheet', async () => {
   await page.screenshot({ path: join(RESULTS, 'grid-export.png') })
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
+})
+
+test('batch exports png and r-jpeg into the chosen folder', async () => {
+  const out = join(dir, 'out')
+  await rm(out, { recursive: true, force: true })
+  await mkdir(out)
+  // answer the folder dialog without showing it
+  await app.evaluate(({ dialog }, folder) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [folder] })) as typeof dialog.showOpenDialog
+  }, out)
+  await page.keyboard.press('Escape')
+  await cell(0).click()
+  await cell(1).click({ modifiers: ['Shift'] })
+  const sheet = page.getByRole('dialog', { name: 'Export' })
+
+  // ⌘E arrives from the app menu
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('thermo:menu', 'export'))
+  await expect(sheet).toBeVisible()
+  await sheet.getByRole('button', { name: /Choose Folder/ }).click()
+  await expect(sheet.locator('.summary')).toHaveText('2 exported', { timeout: 30_000 })
+  await page.screenshot({ path: join(RESULTS, 'grid-export-done.png') })
+  await sheet.getByRole('button', { name: 'Done' }).click()
+
+  await page.getByRole('button', { name: /^Export/ }).click()
+  await sheet.getByRole('radio', { name: /R-JPEG/ }).click()
+  await sheet.getByRole('button', { name: /Choose Folder/ }).click()
+  await expect(sheet.locator('.summary')).toHaveText(/exported|stopped/i, { timeout: 30_000 })
+  await page.screenshot({ path: join(RESULTS, 'grid-export-rjpeg.png') })
+  await sheet.getByRole('button', { name: 'Done' }).click()
+  const files = await readdir(out)
+  // keep one for a look at the legend
+  await cp(join(out, files.find((name) => name.endsWith('.png'))!), join(RESULTS, 'export-sample.png'))
+  expect(files.filter((name) => name.endsWith('.png'))).toHaveLength(2)
+  expect(files.filter((name) => name.endsWith('.JPG'))).toHaveLength(2)
 })
 
 test('double-click opens the viewer', async () => {
