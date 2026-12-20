@@ -126,25 +126,29 @@ export function resampleBox(
   const out = new Float32Array(outWidth * outHeight)
   if (rowHi <= rowLo) return out
   const mid = new Float32Array((rowHi - rowLo) * outWidth)
+  const { start: xStart, count: xCount, weights: xWeights, maxTaps: xTaps } = tx
   for (let y = rowLo; y < rowHi; y++) {
     const src = y * width
     const dst = (y - rowLo) * outWidth
-    for (let o = 0; o < outWidth; o++) {
-      const s = src + tx.start[o]
-      const w = o * tx.maxTaps
+    for (let o = 0, w = 0; o < outWidth; o++, w += xTaps) {
+      const s = src + xStart[o]
+      const n = xCount[o]
       let sum = 0
-      for (let i = 0; i < tx.count[o]; i++) sum += data[s + i] * tx.weights[w + i]
+      for (let i = 0; i < n; i++) sum += data[s + i] * xWeights[w + i]
       mid[dst + o] = sum
     }
   }
+  // per output pixel over its column of taps: one store per pixel instead of one per tap
   for (let o = 0; o < outHeight; o++) {
+    const n = ty.count[o]
+    if (n === 0) continue
     const w = o * ty.maxTaps
-    const s = ty.start[o] - rowLo
+    const s = (ty.start[o] - rowLo) * outWidth
     const dst = o * outWidth
-    for (let i = 0; i < ty.count[o]; i++) {
-      const wi = ty.weights[w + i]
-      const src = (s + i) * outWidth
-      for (let x = 0; x < outWidth; x++) out[dst + x] += mid[src + x] * wi
+    for (let x = 0; x < outWidth; x++) {
+      let sum = 0
+      for (let i = 0, src = s + x; i < n; i++, src += outWidth) sum += mid[src] * ty.weights[w + i]
+      out[dst + x] = sum
     }
   }
   return out
