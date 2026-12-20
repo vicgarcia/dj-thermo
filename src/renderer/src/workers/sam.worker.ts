@@ -154,6 +154,16 @@ async function contentId(rgba: Uint8ClampedArray, width: number, height: number)
   return Array.from(digest.subarray(0, 12), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+// one ort run at a time: two encoder runs in flight on the webgpu session hang forever, and the
+// page can easily start a second (picking the tool embeds, then an early click embeds again)
+let runQueue: Promise<unknown> = Promise.resolve()
+
+function serial<T>(run: () => Promise<T>): Promise<T> {
+  const next = runQueue.then(run, run)
+  runQueue = next.catch(() => {})
+  return next
+}
+
 const handlers = {
   // model files come from the page (window.thermo.readModel), since workers have no ipc. keyed by
   // file name (sam/model.ts MODEL_FILES). backends are tried in order (pass ['wasm'] to skip the
@@ -199,7 +209,8 @@ const handlers = {
       square.imageSmoothingQuality = 'high'
       square.drawImage(image, 0, 0, INPUT_SIZE, INPUT_SIZE)
       const pixels = toPixelValues(square.getImageData(0, 0, INPUT_SIZE, INPUT_SIZE).data)
-      const outputs = await runEncoder(encoder, pixels)
+      // a queued duplicate of this image finds it cached once its turn comes
+      const outputs = await serial(async () => cache.get(id)?.features ?? runEncoder(encoder, pixels))
       cache.set(id, { width, height, features: outputs })
     }
     return { id, width, height, backend, ms: performance.now() - start }
@@ -211,7 +222,7 @@ const handlers = {
     if (!embedding) return null
     if (!points.length && !box) throw new Error('sam: predict needs a point or a box')
     const { width, height } = embedding
-    const { scores, logits } = await runDecoder(decoder, embedding, points, box)
+    const { scores, logits } = await serial(() => runDecoder(decoder, embedding, points, box))
     // the export always yields the multimask candidates; see pickMask for single-mask prompts
     const best = pickMask(scores)
     const mask = upsampleMask(logits, best * MASK_SIZE * MASK_SIZE, width, height)
