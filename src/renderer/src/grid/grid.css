@@ -37,7 +37,8 @@
 .home-action span { flex: 1; display: flex; flex-direction: column; gap: 1px; }
 .home-action b { font-weight: 600; }
 .home-action small { color: var(--muted); font-size: 11px; }
-.home-action kbd { font: 11px ui-monospace, Menlo, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+/* one width for every shortcut so the badges line up whatever their keys */
+.home-action kbd { flex: none; min-width: 44px; text-align: center; font: 11px ui-monospace, Menlo, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
 .home .error { margin-top: 12px; }
 
 /* ---- grid screen ---- */
