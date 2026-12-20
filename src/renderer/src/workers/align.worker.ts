@@ -4,7 +4,8 @@
 
 import type { FitResult } from '@shared/types.ts'
 import { FIT_SCALE_RANGE, fitVisual, fitVisualWidth, footprintRect, resampleBox } from '@core/align.ts'
-import { jpegSize } from '@core/jpegsize.ts'
+import { pictureSize } from '@core/exif.ts'
+import { headerSegments } from '@core/jpeg.ts'
 import { expose, transfer } from './rpc.ts'
 
 // visual px per underlay px at the smallest searched scale; 1 keeps the underlay as sharp as the
@@ -46,7 +47,7 @@ const handlers = {
     underlayHeight: number,
   ): Promise<{ fit: FitResult; underlay: ImageBitmap; ms: AlignTimings }> {
     const started = performance.now()
-    const size = jpegSize(visualJpeg)
+    const size = pictureSize(headerSegments(visualJpeg))
     const minScale = nominalScale * (1 - FIT_SCALE_RANGE)
     const underlayVisualWidth = Math.ceil((UNDERLAY_OVERSAMPLE * underlayWidth) / minScale)
     const decodeWidth = Math.min(size.width, underlayVisualWidth)
