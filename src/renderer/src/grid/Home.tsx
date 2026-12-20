@@ -48,7 +48,6 @@ export function Home() {
           </svg>
         </div>
         <h1>dj thermo</h1>
-        <p className="home-lead">Radiometric thermal images from DJI M4T drones.</p>
 
         <div className="home-actions">
           <button className="home-action" onClick={() => open(window.thermo.openImages)}>
