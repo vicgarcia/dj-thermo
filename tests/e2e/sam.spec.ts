@@ -83,6 +83,8 @@ for (const backends of [['webgpu', 'wasm'], ['wasm']] as SamBackend[][]) {
         const loaded = await call<{ backend: SamBackend; webgpuError: string | null }>('load', [model, backends])
         const loadMs = performance.now() - start
 
+        // main only serves files that came from a scan or dialog this session
+        await thermo.scanPaths([image])
         const jpeg = await thermo.readFile(image)
         const bitmap = await createImageBitmap(new Blob([jpeg as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }))
         const embed = await call<SamEmbedResult>('embed', [bitmap])
