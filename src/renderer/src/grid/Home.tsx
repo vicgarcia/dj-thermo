@@ -47,7 +47,7 @@ export function Home() {
             <circle cx="30" cy="20" r="5" fill="#fcf5a4" opacity="0.85" />
           </svg>
         </div>
-        <h1>dj-thermo</h1>
+        <h1>dj thermo</h1>
         <p className="home-lead">Radiometric thermal images from DJI M4T drones.</p>
 
         <div className="home-actions">
