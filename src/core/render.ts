@@ -69,23 +69,22 @@ export function selectionStats(frame: ThermalFrame, selection: Selection): Selec
   return { sorted, min: empty ? NaN : sorted[0], max: empty ? NaN : sorted[sorted.length - 1] }
 }
 
-// auto: the selection's full range. fixed: clamped into the selection's range and ordered, exactly
-// as the old setRange did (the viewer's sliders can't leave that range either).
+// auto: the selection's full range. fixed: applied as given, only ordered (lo <= hi) and never
+// clamped to the image's range, so the same °C gets the same color in every image of a batch. the
+// viewer clamps its slider input itself, as the old setRange did, so interactive use matches the
+// old viewer (inside the range, clamping is a no-op anyway).
 //
-// batch use: a fixed band that doesn't overlap an image's range at all would clamp to a single
-// edge value and color the hottest (or coldest) pixel with the bottom of the palette, which reads
-// as a real finding. instead such a band is empty: lo / hi stay as requested (for labels and the
-// export name) and the whole image gets the outside style, i.e. "nothing in this band"
+// a fixed band that doesn't overlap the selected range at all is empty: lo / hi stay as requested
+// (for labels and the export name) and the whole image gets the outside style, "nothing in this
+// band". a zero-width band (lo == hi) keeps the old viewer's handling: only that exact value is in
+// band, mapped over a 1 °C span
 export function resolveBand(settings: RenderSettings, stats: SelectionStats): ResolvedBand {
   const { band } = settings
   const none = Number.isNaN(stats.min)
   if (band.kind === 'auto') return { lo: stats.min, hi: stats.max, empty: none }
-  const want = band.lo <= band.hi ? [band.lo, band.hi] : [band.hi, band.lo]
-  if (none || want[1] < stats.min || want[0] > stats.max) return { lo: want[0], hi: want[1], empty: true }
-  let lo = Math.max(stats.min, Math.min(band.lo, stats.max))
-  let hi = Math.max(stats.min, Math.min(band.hi, stats.max))
-  if (lo > hi) [lo, hi] = [hi, lo]
-  return { lo, hi, empty: false }
+  const lo = Math.min(band.lo, band.hi)
+  const hi = Math.max(band.lo, band.hi)
+  return { lo, hi, empty: none || hi < stats.min || lo > stats.max }
 }
 
 // ---- in-band value -> palette index ----

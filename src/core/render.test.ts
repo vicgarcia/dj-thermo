@@ -16,6 +16,7 @@ import {
   histogram,
   histogramColors,
   PALETTES,
+  paletteIndex,
   renderThermal,
   renderThermalInto,
   resolveBand,
@@ -87,10 +88,9 @@ const modes: RenderMode[] = ['abs', 'eq', 'iso']
 const outsides: OutsideStyle[] = ['gray', 'dim', 'clear']
 const palettes: Record<RenderMode, PaletteName> = { abs: 'inferno', eq: 'viridis', iso: 'turbo' }
 const range = frame.maxC - frame.minC
-// inside the range, partly above it (clamped), reversed, and a zero-width one
+// inside the range (where the old setRange clamp is a no-op): plain, reversed, and zero-width
 const fixedBands: Band[] = [
   { kind: 'fixed', lo: frame.minC + range * 0.3, hi: frame.minC + range * 0.7 },
-  { kind: 'fixed', lo: frame.minC + range * 0.5, hi: frame.maxC + 20 },
   { kind: 'fixed', lo: frame.minC + range * 0.6, hi: frame.minC + range * 0.2 },
   { kind: 'fixed', lo: frame.minC + range * 0.4, hi: frame.minC + range * 0.4 },
 ]
@@ -161,12 +161,21 @@ describe('resolveBand', () => {
     expect(resolveBand(withBand({ kind: 'auto' }), sel)).toEqual({ lo: sel.min, hi: sel.max, empty: false })
   })
 
-  it('clamps and orders fixed bands like setRange', () => {
+  it('orders fixed bands like setRange, which never clamps inside the range', () => {
     for (const band of fixedBands) {
       if (band.kind !== 'fixed') continue
       const [lo, hi] = referenceSetRange({ rmin: stats.min, rmax: stats.max }, band.lo, band.hi)
       expect(resolveBand(withBand(band), stats)).toEqual({ lo, hi, empty: false })
     }
+  })
+
+  it('keeps a partly out-of-range fixed band as given', () => {
+    const band: Band = { kind: 'fixed', lo: frame.maxC + 20, hi: frame.minC + range * 0.5 }
+    expect(resolveBand(withBand(band), stats)).toEqual({
+      lo: frame.minC + range * 0.5,
+      hi: frame.maxC + 20,
+      empty: false,
+    })
   })
 
   it('marks a band outside the range empty and renders everything outside', () => {
@@ -184,6 +193,56 @@ describe('resolveBand', () => {
     expect(resolveBand(withBand({ kind: 'auto' }), none).empty).toBe(true)
     const rgba = renderThermal(frame, { ...DEFAULT_RENDER_SETTINGS, outside: 'clear' }, null, none)
     expect(rgba.every((b) => b === 0)).toBe(true)
+  })
+})
+
+describe('fixed bands are comparable across frames', () => {
+  // a band reaching 20 °C past the hottest pixel, and a second frame with a narrower range (the top
+  // half of the temperatures flattened), so clamping would stretch the palette differently in each
+  const lo = frame.minC + range * 0.3
+  const hi = frame.maxC + 20
+  const band: Band = { kind: 'fixed', lo, hi }
+  const mid = Math.fround(frame.minC + range * 0.5)
+  const narrow: ThermalFrame = { ...frame, temps: frame.temps.map((t) => Math.min(t, mid)), maxC: mid }
+
+  it('maps colors over the full requested band, as the old color logic would', () => {
+    for (const mode of modes) {
+      for (const outside of outsides) {
+        const settings = { ...DEFAULT_RENDER_SETTINGS, mode, outside, band, stepC: 2.5, palette: palettes[mode] }
+        // the old render with lo / hi set directly (bypassing setRange's clamp)
+        const want = referenceRender({ ...referenceState(settings, null), lo, hi })
+        expect(firstDiff(renderThermal(frame, settings, null), want), `${mode} / ${outside}`).toBe(-1)
+      }
+    }
+  })
+
+  it('gives the same temperature the same palette index in frames with different ranges', () => {
+    const settings = { ...DEFAULT_RENDER_SETTINGS, band }
+    const wide = paletteIndex(settings, selectionStats(frame, null))
+    const tight = paletteIndex(settings, selectionStats(narrow, null))
+    for (const t of [lo, lo + 1, (lo + mid) / 2, mid]) {
+      expect(tight(t)).toBe(wide(t))
+      expect(wide(t)).toBe(Math.round(((t - lo) / (hi - lo)) * 255))
+    }
+    // and the renders agree on every pixel both frames have in band
+    const a = renderThermal(frame, settings, null)
+    const b = renderThermal(narrow, settings, null)
+    let compared = 0
+    for (let i = 0; i < frame.temps.length; i++) {
+      if (frame.temps[i] < lo || frame.temps[i] > mid) continue
+      compared++
+      if (a[i * 4] !== b[i * 4] || a[i * 4 + 1] !== b[i * 4 + 1] || a[i * 4 + 2] !== b[i * 4 + 2]) {
+        expect.fail(`pixel ${i} differs`)
+      }
+    }
+    expect(compared).toBeGreaterThan(1000)
+  })
+
+  it('colorbar spans the full requested band', () => {
+    const settings = { ...DEFAULT_RENDER_SETTINGS, band }
+    const bar = colorbar(settings, selectionStats(narrow, null), 256)
+    const want = referenceBar({ ...referenceState(settings, null), lo, hi })
+    expect(firstDiff(bar, want)).toBe(-1)
   })
 })
 
