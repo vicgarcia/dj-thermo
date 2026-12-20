@@ -80,7 +80,10 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
 - The sandboxed preload must be one CommonJS file (`out/preload/index.cjs`); the main process is ESM,
   so use `import.meta.dirname`, not `__dirname`.
 - Pairing ignores the extension and prefers V, then W, then Z, then the smallest time gap; each
-  visual is used once. Two loose files are always paired, whatever their names.
+  visual is used once. Two loose files are always paired, whatever their names. A thermal opened
+  on its own is not paired: it opens thermal only, and the Image panel's Load… button picks its
+  visual (`openVisual`, which preselects the partner pairing would choose). A lone visual still
+  brings its thermal.
 - Alignment is sensitive to how the visual is downscaled: use core's lanczos `resampleBox` with
   `fitVisualWidth`, not canvas `resizeQuality`, which blurs enough to move dy by a pixel. A full
   align takes ~1.3 s in the worker (fit ~0.9 s over 21 scales); cache the result per shot.
