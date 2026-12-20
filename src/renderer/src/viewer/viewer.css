@@ -6,9 +6,22 @@
   flex-direction: column;
 }
 
-/* the header uses the shared .toolbar style (index.css) */
+/* doubles as the window drag area under the hidden-inset title bar; leaves room for the traffic lights */
+.viewer-header {
+  flex: none;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 0 84px;
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.viewer-header button { -webkit-app-region: no-drag; padding: 2px 10px; }
+.viewer-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .viewer-position { color: var(--muted); font: 12px ui-monospace, Menlo, monospace; }
-.viewer-steps { display: flex; gap: 2px; }
+.viewer-steps { display: flex; gap: 4px; margin-left: auto; }
 
 .viewer-status { padding: 24px; }
 

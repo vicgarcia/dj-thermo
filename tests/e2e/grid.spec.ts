@@ -198,7 +198,7 @@ test('double-click opens the viewer', async () => {
 
 test('home screen', async () => {
   // close the folder from the viewer: back to the grid, then the close button
-  await page.getByRole('button', { name: 'Back to grid' }).click()
+  await page.getByRole('button', { name: 'Grid' }).click()
   await page.getByRole('button', { name: 'Close folder' }).click()
   await expect(page.getByRole('button', { name: /Open Folder/ })).toBeVisible()
   await page.screenshot({ path: join(RESULTS, 'home.png') })
