@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { Grid } from './grid/Grid.tsx'
 import { Home } from './grid/Home.tsx'
+import { warmup } from './sam/client.ts'
 import { useStore } from './state.tsx'
 import { Viewer } from './viewer/Viewer.tsx'
 
@@ -27,6 +28,12 @@ export function App() {
       }),
     [dispatch],
   )
+
+  // load SAM (185 MB, shader warm-up) once a shot is open, so the first mask click is fast; the
+  // grid alone never needs it
+  useEffect(() => {
+    if (state.screen === 'viewer') warmup().catch(() => {})
+  }, [state.screen])
 
   useEffect(() => window.thermo.onOpened((scan) => dispatch({ type: 'opened', scan })), [dispatch])
 
