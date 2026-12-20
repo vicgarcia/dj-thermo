@@ -47,7 +47,6 @@
 .home-drop svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .home.dragging .home-drop { border-color: var(--accent); color: var(--accent); }
 .home .error { margin-top: 12px; }
-.home-foot { position: absolute; bottom: 14px; margin: 0; color: #5c5c5c; font-size: 11px; }
 
 /* ---- grid screen ---- */
 .grid-screen { height: 100%; display: flex; flex-direction: column; }

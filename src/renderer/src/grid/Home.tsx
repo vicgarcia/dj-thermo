@@ -82,7 +82,6 @@ export function Home() {
         </div>
         {error && <p className="error">{error}</p>}
       </div>
-      <p className="home-foot">Nothing is saved but the images you export.</p>
     </main>
   )
 }
