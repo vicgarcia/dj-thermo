@@ -1,5 +1,5 @@
-// the single-shot viewer against the built app: opens the sample thermal image from the command
-// line and drives the panels, a mask, a probe and the hover readout. screenshots land in
+// the single-shot viewer against the built app: opens the sample pair from the command line and
+// drives the panels, a mask, a probe and the hover readout. screenshots land in
 // test-results/ for judging the layout against the old web viewer
 
 import { copyFileSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs'
@@ -9,13 +9,15 @@ import { _electron as electron, type ElectronApplication, expect, type Page, tes
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const THERMAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110418_0005_T_wp06.JPG')
+const VISUAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110419_0005_V_wp06.JPG')
 const SHOTS = join(ROOT, 'test-results')
 
 let app: ElectronApplication
 let page: Page
 
 test.beforeAll(async () => {
-  app = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), THERMAL] })
+  // both files: a thermal on its own would open thermal only
+  app = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), THERMAL, VISUAL] })
   page = await app.firstWindow()
   await page.setViewportSize({ width: 1440, height: 900 })
 })
@@ -49,9 +51,9 @@ test('shows the shot with every panel', async () => {
   for (const title of ['Image', 'Mode', 'Thresholds', 'Render', 'Masks', 'Probes', 'Export']) {
     await expect(page.locator(`section[data-section="${title}"]`)).toBeVisible()
   }
-  // main pairs the fixture with its _V frame, so the underlay panel shows
+  // opened as a pair, so the underlay panel shows
   await expect(page.locator('section[data-section="Underlay"]')).toBeVisible()
-  await expect(page.locator('.files dd').nth(1)).toHaveText('DJI_20260920110419_0005_V_wp06.JPG')
+  await expect(page.locator('.files .with-action span')).toHaveText('DJI_20260920110419_0005_V_wp06.JPG')
   await expect(page.locator('section[data-section="Underlay"] .hint')).not.toHaveText('Aligning the visual frame…', {
     timeout: 30_000,
   })

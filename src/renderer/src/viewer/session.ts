@@ -66,13 +66,15 @@ export const UNDERLAY_SCALE = 2
 
 const underlays = new Map<string, Promise<Underlay>>()
 
-// aligns the shot's visual frame to its thermal frame. successes are cached for the session;
-// failures are not, so a fixed align or exif step can be retried by reopening the shot
+// aligns the shot's visual frame to its thermal frame. successes are cached for the session, per
+// thermal and visual pair (the visual can be swapped in the Image panel); failures are not, so a
+// fixed align or exif step can be retried by reopening the shot
 export function loadUnderlay(shot: Shot, frame: ThermalFrame): Promise<Underlay> {
-  const cached = underlays.get(shot.id)
-  if (cached) return cached
   const visual = shot.visual
   if (!visual) return Promise.reject(new Error('no visual frame'))
+  const key = `${shot.id}\n${visual.path}`
+  const cached = underlays.get(key)
+  if (cached) return cached
   const promise = (async () => {
     const [thermalBytes, visualBytes] = await Promise.all([
       window.thermo.readFile(shot.thermal.path),
@@ -93,7 +95,7 @@ export function loadUnderlay(shot: Shot, frame: ThermalFrame): Promise<Underlay>
     )
     return { fit, bitmap: underlay }
   })()
-  underlays.set(shot.id, promise)
-  promise.catch(() => underlays.delete(shot.id))
+  underlays.set(key, promise)
+  promise.catch(() => underlays.delete(key))
   return promise
 }

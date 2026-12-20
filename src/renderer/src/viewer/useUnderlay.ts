@@ -11,19 +11,26 @@ export type UnderlayState =
   | { status: 'ready'; underlay: Underlay }
   | { status: 'failed'; error: string }
 
+// a result belongs to the visual it was computed for; the visual can be loaded or swapped while the
+// shot stays open, and until the new one is aligned the state is pending
+type Result = { visualPath: string; state: UnderlayState }
+
 export function useUnderlay(shot: Shot, frame: ThermalFrame): UnderlayState {
-  const [state, setState] = useState<UnderlayState>(shot.visual ? { status: 'pending' } : { status: 'none' })
+  const [result, setResult] = useState<Result | null>(null)
+  const visualPath = shot.visual?.path ?? null
 
   useEffect(() => {
-    if (!shot.visual) return
+    if (!visualPath) return
     let cancelled = false
+    const settle = (state: UnderlayState) => !cancelled && setResult({ visualPath, state })
     loadUnderlay(shot, frame)
-      .then((underlay) => !cancelled && setState({ status: 'ready', underlay }))
-      .catch((err: Error) => !cancelled && setState({ status: 'failed', error: err.message }))
+      .then((underlay) => settle({ status: 'ready', underlay }))
+      .catch((err: Error) => settle({ status: 'failed', error: err.message }))
     return () => {
       cancelled = true
     }
-  }, [shot, frame])
+  }, [shot, frame, visualPath])
 
-  return state
+  if (!visualPath) return { status: 'none' }
+  return result?.visualPath === visualPath ? result.state : { status: 'pending' }
 }

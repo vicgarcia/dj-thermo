@@ -2,7 +2,7 @@
 // window.thermo; main registers one ipcMain.handle per channel. the renderer never touches the
 // file system directly.
 
-import type { ScanResult } from './types.ts'
+import type { ImageEntry, ScanResult } from './types.ts'
 
 // app menu items and shortcuts that the renderer acts on
 export type MenuCommand =
@@ -14,8 +14,9 @@ export type MenuCommand =
   | 'prev' // ⌘←
 
 export type ThermoApi = {
-  // file dialog for one thermal image or a thermal + visual pair. a lone DJI frame (_T, or _V/_W/_Z)
-  // is paired with its partner from the same folder; two files are paired whatever their names.
+  // file dialog for one thermal image or a thermal + visual pair. a lone thermal opens thermal only
+  // (see openVisual); a lone visual (_V/_W/_Z) brings its thermal from the same folder; two files
+  // are paired whatever their names.
   // when nothing usable is found, main shows a native warning and the result has no shots. null
   // when cancelled
   openImages(): Promise<ScanResult | null>
@@ -24,6 +25,9 @@ export type ThermoApi = {
   // files and/or folders, e.g. dropped on the window. folders are scanned like openFolder, loose
   // files are handled like openImages
   scanPaths(paths: string[]): Promise<ScanResult>
+  // file dialog for the visual frame of an open thermal image. starts in the thermal's folder with
+  // its likely partner preselected; the picked file becomes readable. null when cancelled
+  openVisual(thermalPath: string): Promise<ImageEntry | null>
   // absolute path of a dropped File (Electron removed File.path; this wraps webUtils)
   pathForFile(file: File): string
 
@@ -52,6 +56,7 @@ export const IPC = {
   openImages: 'thermo:open-images',
   openFolder: 'thermo:open-folder',
   scanPaths: 'thermo:scan-paths',
+  openVisual: 'thermo:open-visual',
   readFile: 'thermo:read-file',
   readModel: 'thermo:read-model',
   saveImage: 'thermo:save-image',

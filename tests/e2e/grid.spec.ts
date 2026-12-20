@@ -195,7 +195,7 @@ test('double-click opens the viewer', async () => {
   const name = thermalName(2)
   await cell(2).dblclick()
   await expect(page.locator('.grid-screen')).toBeHidden()
-  await expect(page.getByText(name!)).toBeVisible()
+  await expect(page.locator('.viewer-title')).toHaveText(name!)
   await page.screenshot({ path: join(RESULTS, 'grid-viewer.png') })
 })
 

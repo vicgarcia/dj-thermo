@@ -14,9 +14,9 @@ import {
 } from 'electron'
 import { IPC } from '@shared/ipc.ts'
 import type { ScanResult } from '@shared/types.ts'
-import { allowExportFolder, allowScan, canExportTo, canRead, canReveal, noteWritten } from './access.ts'
+import { allowExportFolder, allowRead, allowScan, canExportTo, canRead, canReveal, noteWritten } from './access.ts'
 import { sanitizeName, writeUnique } from './exports.ts'
-import { type ScanOutcome, scanPaths } from './scan.ts'
+import { findPartner, type ScanOutcome, scanPaths, toEntry } from './scan.ts'
 import { absolutePath, bytes, MAX_NAME, pathList, text } from './validate.ts'
 import { isAppUrl } from './window.ts'
 
@@ -85,6 +85,26 @@ export function registerIpc(): void {
   handle(IPC.scanPaths, async (window, paths) => {
     const list = pathList(paths, 'scanPaths')
     return deliver(await scanPaths(list), list, window)
+  })
+
+  handle(IPC.openVisual, async (window, value) => {
+    const thermalPath = absolutePath(value, 'openVisual')
+    if (!canRead(thermalPath)) throw new Error(`openVisual: ${basename(thermalPath)} was not opened in this session`)
+    const thermal = await toEntry(thermalPath)
+    const partner = thermal && (await findPartner(thermal))
+    const [path] = await open(window, {
+      title: `Choose the visual image for ${basename(thermalPath)}`,
+      buttonLabel: 'Load Visual',
+      defaultPath: partner?.path ?? dirname(thermalPath),
+      properties: ['openFile'],
+      filters: [{ name: 'JPEG images', extensions: ['jpg', 'jpeg', 'JPG', 'JPEG'] }],
+    })
+    if (!path) return null
+    if (path === thermalPath) throw new Error('That is the thermal image itself. Choose its visual image.')
+    const visual = await toEntry(path)
+    if (!visual) throw new Error(`${basename(path)} could not be read`)
+    allowRead(path)
+    return { ...visual, kind: 'visual' }
   })
 
   handle(IPC.readFile, async (_window, value) => {

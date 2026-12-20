@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { THERMAL_PATH } from '../../tests/fixtures.ts'
 import { numbered, sanitizeName, writeUnique } from './exports.ts'
-import { commonRoot, scanPaths } from './scan.ts'
+import { commonRoot, findPartner, scanPaths, toEntry } from './scan.ts'
 import { absolutePath, pathList } from './validate.ts'
 
 const T = 'DJI_20260920110418_0005_T_wp06.JPG'
@@ -103,12 +103,21 @@ describe('loose files', () => {
     await touch(join(pair, 'IMG_0001.JPG'))
   })
 
-  test('a lone thermal finds its visual in the same folder', async () => {
+  test('a lone thermal opens thermal only', async () => {
     const { scan, message } = await scanPaths([join(pair, T)])
     expect(message).toBeNull()
     expect(scan.root).toBe(pair)
-    expect(shotNames(scan)).toEqual([[T, V]])
+    expect(shotNames(scan)).toEqual([[T, null]])
     expect(scan.unpaired).toEqual([])
+  })
+
+  test('findPartner picks the visual pairing would', async () => {
+    const thermal = await toEntry(join(pair, T))
+    expect((await findPartner(thermal!))?.name).toBe(V)
+    const visual = await toEntry(join(pair, V))
+    expect((await findPartner(visual!))?.name).toBe(T)
+    const stranger = await toEntry(join(pair, 'IMG_0001.JPG'))
+    expect(await findPartner(stranger!)).toBeNull()
   })
 
   test('a lone visual finds its thermal', async () => {

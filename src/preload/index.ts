@@ -8,6 +8,7 @@ const api: ThermoApi = {
   openImages: () => ipcRenderer.invoke(IPC.openImages),
   openFolder: () => ipcRenderer.invoke(IPC.openFolder),
   scanPaths: (paths) => ipcRenderer.invoke(IPC.scanPaths, paths),
+  openVisual: (thermalPath) => ipcRenderer.invoke(IPC.openVisual, thermalPath),
   pathForFile: (file) => webUtils.getPathForFile(file),
   readFile: (path) => ipcRenderer.invoke(IPC.readFile, path),
   readModel: (name) => ipcRenderer.invoke(IPC.readModel, name),

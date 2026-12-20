@@ -5,7 +5,13 @@
 // opening a single image or pair goes straight to the viewer.
 
 import { createContext, useContext, useReducer, type Dispatch, type ReactNode } from 'react'
-import { DEFAULT_RENDER_SETTINGS, type RenderSettings, type ScanResult, type Shot } from '@shared/types.ts'
+import {
+  DEFAULT_RENDER_SETTINGS,
+  type ImageEntry,
+  type RenderSettings,
+  type ScanResult,
+  type Shot,
+} from '@shared/types.ts'
 
 export type Screen = 'home' | 'grid' | 'viewer'
 
@@ -26,6 +32,7 @@ export type Action =
   | { type: 'view'; id: string }
   | { type: 'show-grid' }
   | { type: 'step'; delta: 1 | -1 }
+  | { type: 'set-visual'; id: string; visual: ImageEntry }
   | { type: 'select'; ids: string[] }
   | { type: 'set-settings'; id: string; settings: RenderSettings }
   | { type: 'apply-settings'; ids: string[]; settings: RenderSettings }
@@ -66,6 +73,12 @@ export function reducer(state: AppState, action: Action): AppState {
       if (at < 0) return state
       const next = shots[(at + action.delta + shots.length) % shots.length]
       return { ...state, currentId: next.id }
+    }
+    case 'set-visual': {
+      // the visual picked in the viewer's Image panel; the shot keeps its id, so its settings stay
+      if (!state.scan) return state
+      const shots = state.scan.shots.map((shot) => (shot.id === action.id ? { ...shot, visual: action.visual } : shot))
+      return { ...state, scan: { ...state.scan, shots } }
     }
     case 'select':
       return { ...state, selectedIds: action.ids }

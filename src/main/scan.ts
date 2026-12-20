@@ -1,7 +1,7 @@
 // turns folders and files into a ScanResult. folders are walked recursively and paired by name
-// (core/pairing); loose files follow the openImages rules: a lone DJI frame finds its partner in
-// its own folder, two files are paired whatever their names, and a non-DJI file counts only when
-// its bytes carry radiometric data. nothing here touches electron, so it is easy to test.
+// (core/pairing); loose files follow the openImages rules: a lone thermal opens thermal only, a
+// lone visual finds its thermal in its own folder, two files are paired whatever their names, and a
+// non-DJI file counts only when its bytes carry radiometric data. nothing here touches electron, so it is easy to test.
 
 import type { Dirent } from 'node:fs'
 import { readdir, readFile, stat } from 'node:fs/promises'
@@ -70,7 +70,7 @@ async function mapLimit<T, U>(items: T[], fn: (item: T) => Promise<U>): Promise<
 }
 
 // null when the path is gone, unreadable or not a regular file
-async function toEntry(path: string): Promise<ImageEntry | null> {
+export async function toEntry(path: string): Promise<ImageEntry | null> {
   try {
     const info = await stat(path)
     if (!info.isFile()) return null
@@ -113,7 +113,36 @@ function result(root: string, shots: Shot[], unpaired: ImageEntry[], message: st
   return { scan: { root, shots, unpaired }, message }
 }
 
-// a lone DJI frame: look in its own folder (not subfolders) for the partner pairShots would pick
+// the partner pairShots would pick for a DJI frame, from its own folder (not subfolders): a
+// thermal's visual, or a visual's thermal. null when there is none or the folder can't be read
+export async function findPartner(entry: ImageEntry): Promise<ImageEntry | null> {
+  const name = parseDjiName(entry.name)
+  if (!name || entry.kind === null) return null
+  const folder = dirname(entry.path)
+  let siblings: string[] = []
+  try {
+    siblings = (await readdir(folder)).filter((other) => {
+      const parsed = parseDjiName(other)
+      return (
+        !hidden(other) &&
+        JPEG.test(other) &&
+        other !== entry.name &&
+        parsed?.index === name.index &&
+        frameKind(other) !== null &&
+        frameKind(other) !== entry.kind
+      )
+    })
+  } catch {
+    // an unreadable folder just means no partner
+  }
+  const { shots } = pairShots([entry, ...(await toEntries(siblings.map((s) => join(folder, s))))])
+  const shot = shots.find((candidate) => candidate.thermal.path === entry.path || candidate.visual?.path === entry.path)
+  if (!shot?.visual) return null
+  return entry.kind === 'thermal' ? shot.visual : shot.thermal
+}
+
+// one image picked on its own. a thermal opens thermal only (its visual is loaded separately from
+// the viewer, see openVisual); a visual brings its thermal, since a visual alone has nothing to show
 async function lone(entry: ImageEntry): Promise<ScanOutcome> {
   const folder = dirname(entry.path)
   if (entry.kind === null) {
@@ -123,30 +152,9 @@ async function lone(entry: ImageEntry): Promise<ScanOutcome> {
     }
     return result(folder, [], [entry], `${quote(entry.path)} is not a radiometric thermal image.`)
   }
-  const name = parseDjiName(entry.name)
-  let siblings: string[] = []
-  try {
-    siblings = (await readdir(folder)).filter((other) => {
-      const parsed = parseDjiName(other)
-      return (
-        !hidden(other) &&
-        JPEG.test(other) &&
-        other !== entry.name &&
-        parsed?.index === name?.index &&
-        frameKind(other) !== null &&
-        frameKind(other) !== entry.kind
-      )
-    })
-  } catch {
-    // an unreadable folder just means no partner
-  }
-  const { shots } = pairShots([entry, ...(await toEntries(siblings.map((s) => join(folder, s))))])
-  if (entry.kind === 'thermal') {
-    const shot = shots.find((candidate) => candidate.id === entry.path) as Shot
-    return result(folder, [shot], [], null)
-  }
-  const shot = shots.find((candidate) => candidate.visual?.path === entry.path)
-  if (shot) return result(folder, [shot], [], null)
+  if (entry.kind === 'thermal') return result(folder, [{ id: entry.path, thermal: entry, visual: null }], [], null)
+  const thermal = await findPartner(entry)
+  if (thermal) return result(folder, [{ id: thermal.path, thermal, visual: entry }], [], null)
   return result(folder, [], [entry], `No thermal image was found next to ${quote(entry.path)}.`)
 }
 

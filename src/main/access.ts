@@ -16,6 +16,11 @@ export function allowScan(scan: ScanResult): void {
   for (const entry of scan.unpaired) readable.add(entry.path)
 }
 
+// a visual frame picked in the viewer's openVisual dialog
+export function allowRead(path: string): void {
+  readable.add(path)
+}
+
 export const canRead = (path: string) => readable.has(path)
 
 export function allowExportFolder(folder: string): void {
