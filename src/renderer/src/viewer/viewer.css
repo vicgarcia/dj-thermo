@@ -31,9 +31,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #000;
-  border: 1px solid var(--line);
-  border-radius: 6px;
   overflow: hidden;
   min-height: 300px;
 }
