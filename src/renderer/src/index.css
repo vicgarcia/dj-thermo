@@ -17,7 +17,7 @@ html, body, #root, .app { height: 100%; margin: 0; background: var(--bg); color:
    main area, not in it */
 .app { display: flex; flex-direction: column; }
 .app > main { flex: 1; min-height: 0; height: auto; }
-.titlebar { flex: none; height: 40px; border-bottom: 1px solid var(--line); -webkit-app-region: drag; user-select: none; }
+.titlebar { flex: none; height: 40px; -webkit-app-region: drag; user-select: none; }
 
 /* the row of controls and info at the top of a screen's main area */
 .main-bar { flex: none; display: flex; align-items: center; gap: 10px; min-height: 30px; }
