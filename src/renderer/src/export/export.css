@@ -1,0 +1,34 @@
+/* batch export sheet */
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: flex-start;
+  padding-top: 90px; background: rgba(0, 0, 0, 0.5);
+}
+.sheet {
+  width: min(440px, calc(100% - 32px)); padding: 16px; border-radius: 10px;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.sheet h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.sheet .hint { font-size: 11px; margin: 10px 0 0; }
+.sheet .error { font-size: 12px; margin: 10px 0 0; }
+.format-options { display: flex; gap: 8px; }
+.format {
+  flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left;
+  padding: 10px 12px; border-radius: 8px; background: var(--bg);
+}
+.format span { color: var(--muted); font-size: 11px; }
+.format.on { border-color: var(--accent); }
+.format.on b { color: var(--accent); }
+.sheet-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.sheet progress { width: 100%; height: 6px; accent-color: var(--accent); }
+.progress-line { display: flex; gap: 10px; margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.progress-current { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.summary { margin: 0; font-size: 13px; font-weight: 600; }
+.summary.ok { color: #8fd18f; }
+.summary.warn { color: var(--accent); }
+.failures { margin-top: 12px; }
+.failures h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; color: #ff8a80; }
+.failures.muted h3 { color: var(--muted); }
+.failures ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+.failures li { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; background: var(--bg); border-radius: 6px; }
+.failure-error { font-size: 12px; }
+.failure-names { font: 10px ui-monospace, Menlo, monospace; color: var(--muted); }
