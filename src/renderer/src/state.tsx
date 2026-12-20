@@ -42,12 +42,14 @@ export const initialState: AppState = {
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'opened': {
+      // nothing usable: main has already shown a warning, so keep what is on screen
+      if (action.scan.shots.length === 0) return state
       const single = action.scan.shots.length === 1
       return {
         ...initialState,
         defaults: state.defaults,
         scan: action.scan,
-        screen: action.scan.shots.length === 0 ? 'home' : single ? 'viewer' : 'grid',
+        screen: single ? 'viewer' : 'grid',
         currentId: single ? action.scan.shots[0].id : null,
       }
     }
