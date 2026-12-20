@@ -47,7 +47,7 @@ function histogramInk(): Promise<number> {
 }
 
 test('shows the shot with every panel', async () => {
-  await expect(page.locator('.viewer-title')).toHaveText('DJI_20260920110418_0005_T_wp06.JPG')
+  await expect(page.locator('section[data-section="Image"] .files dd').first()).toHaveText('DJI_20260920110418_0005_T_wp06.JPG')
   for (const title of ['Image', 'Mode', 'Thresholds', 'Render', 'Masks', 'Probes', 'Export']) {
     await expect(page.locator(`section[data-section="${title}"]`)).toBeVisible()
   }
@@ -197,7 +197,7 @@ test('a thermal image alone hides the underlay tools', async () => {
   copyFileSync(THERMAL, lone)
   const single = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), lone] })
   const window = await single.firstWindow()
-  await expect(window.locator('.viewer-title')).toBeVisible()
+  await expect(window.locator('section[data-section="Image"] .files dd').first()).toBeVisible()
   await expect(window.locator('section[data-section="Underlay"]')).toHaveCount(0)
   await expect(window.locator('.params')).toContainText('thermal only')
   await expect(window.getByLabel('Out of band').locator('option[value=clear]')).toHaveCount(0)
