@@ -1,5 +1,5 @@
-// the viewer's title bar: back to the grid (when there is one), the file name and the position in
-// the scan. it doubles as the window's drag area under the hidden-inset title bar
+// the row at the top of the stage column: back to the grid (when there is one), the file name, the
+// position in the scan and previous / next
 
 import type { Shot } from '@shared/types.ts'
 import { useStore } from '../state.tsx'
@@ -11,31 +11,51 @@ export function Header({ shot }: { shot: Shot }) {
   const many = shots.length > 1
 
   return (
-    <header className="viewer-header">
-      {many && (
-        <button
-          className="viewer-back"
-          title="Back to the grid (Esc)"
-          onClick={() => dispatch({ type: 'show-grid' })}
-        >
-          ‹ Grid
-        </button>
-      )}
-      <span className="viewer-title">{shot.thermal.name}</span>
+    <header className="main-bar">
+      <div className="main-bar-title" title={shot.thermal.path}>
+        {many && (
+          <button
+            className="icon-button viewer-back"
+            aria-label="Back to grid"
+            title="Back to the grid (Esc)"
+            onClick={() => dispatch({ type: 'show-grid' })}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M10 3.5 5.5 8l4.5 4.5" />
+            </svg>
+          </button>
+        )}
+        <span className="main-bar-name viewer-title">{shot.thermal.name}</span>
+      </div>
       {many && (
         <span className="viewer-position">
           {at + 1} / {shots.length}
         </span>
       )}
+      <span className="bar-spacer" />
       {many && (
-        <span className="viewer-steps">
-          <button title="Previous (←)" onClick={() => dispatch({ type: 'step', delta: -1 })}>
-            ‹
+        <div className="viewer-steps">
+          <button
+            className="icon-button"
+            aria-label="Previous image"
+            title="Previous (←)"
+            onClick={() => dispatch({ type: 'step', delta: -1 })}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M10 3.5 5.5 8l4.5 4.5" />
+            </svg>
           </button>
-          <button title="Next (→)" onClick={() => dispatch({ type: 'step', delta: 1 })}>
-            ›
+          <button
+            className="icon-button"
+            aria-label="Next image"
+            title="Next (→)"
+            onClick={() => dispatch({ type: 'step', delta: 1 })}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M6 3.5 10.5 8 6 12.5" />
+            </svg>
           </button>
-        </span>
+        </div>
       )}
     </header>
   )

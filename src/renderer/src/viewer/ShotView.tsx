@@ -2,7 +2,7 @@
 // tool (kept in the session map so they survive stepping away and back) and derives the selection
 // and its stats, which are recomputed only when the applied masks change
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import type { RenderMode, RenderSettings, Shot, ThermalFrame } from '@shared/types.ts'
 import { resolveBand, selectionStats } from '@core/render.ts'
 import { useStore, settingsFor } from '../state.tsx'
@@ -26,7 +26,8 @@ import { useUnderlay } from './useUnderlay.ts'
 // the old viewer's starting palette per mode
 const MODE_PALETTES = { abs: 'inferno', eq: 'inferno', iso: 'turbo' } as const
 
-export function ShotView({ shot, frame }: { shot: Shot; frame: ThermalFrame }) {
+// header: the row above the stage (Viewer's Header, which follows the current shot while this one stays up)
+export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFrame; header: ReactNode }) {
   const { state, dispatch } = useStore()
   const settings = settingsFor(state, shot.id)
   const session = sessionFor(shot.id)
@@ -142,26 +143,29 @@ export function ShotView({ shot, frame }: { shot: Shot; frame: ThermalFrame }) {
 
   return (
     <div className="viewer-body">
-      <Stage
-        frame={frame}
-        settings={effective}
-        selection={selection}
-        stats={stats}
-        underlay={underlayShown ? underlay.bitmap : null}
-        masks={masks}
-        showMasks={ui.showMasks}
-        probes={probes.list}
-        showProbes={ui.showProbes}
-        tool={tool}
-        subtract={ui.subtract}
-        brushPx={ui.brushPx}
-        sam={samControl}
-        onRegion={onRegion}
-        onSamAccept={samAccept}
-        onProbePoint={(x, y) => setProbes(addPoint(probes, x, y))}
-        onProbeBox={(box) => setProbes(addBox(probes, frame, box))}
-        onToolOff={() => setTool(null)}
-      />
+      <div className="viewer-main">
+        {header}
+        <Stage
+          frame={frame}
+          settings={effective}
+          selection={selection}
+          stats={stats}
+          underlay={underlayShown ? underlay.bitmap : null}
+          masks={masks}
+          showMasks={ui.showMasks}
+          probes={probes.list}
+          showProbes={ui.showProbes}
+          tool={tool}
+          subtract={ui.subtract}
+          brushPx={ui.brushPx}
+          sam={samControl}
+          onRegion={onRegion}
+          onSamAccept={samAccept}
+          onProbePoint={(x, y) => setProbes(addPoint(probes, x, y))}
+          onProbeBox={(box) => setProbes(addBox(probes, frame, box))}
+          onToolOff={() => setTool(null)}
+        />
+      </div>
       <aside className="viewer-panel">
         <ImageSection shot={shot} frame={frame} />
         <ModeSection settings={settings} onMode={setMode} onStep={(stepC) => update({ stepC })} />

@@ -13,6 +13,21 @@
 * { box-sizing: border-box; }
 html, body, #root, .app { height: 100%; margin: 0; background: var(--bg); color: var(--text); }
 
+/* every screen sits under the same empty title bar; their controls live at the top of their own
+   main area, not in it */
+.app { display: flex; flex-direction: column; }
+.app > main { flex: 1; min-height: 0; height: auto; }
+.titlebar { flex: none; height: 40px; border-bottom: 1px solid var(--line); -webkit-app-region: drag; user-select: none; }
+
+/* the row of controls and info at the top of a screen's main area */
+.main-bar { flex: none; display: flex; align-items: center; gap: 10px; min-height: 30px; }
+.main-bar .bar-spacer { flex: 1; }
+.main-bar-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.main-bar-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-button { padding: 3px; width: 26px; height: 26px; display: grid; place-items: center; background: transparent; border-color: transparent; }
+.icon-button:hover { background: var(--panel); }
+.icon-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
 button {
   font: inherit;
   color: var(--text);

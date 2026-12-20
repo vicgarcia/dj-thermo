@@ -188,40 +188,42 @@ export function Grid() {
   if (!scan) return null
   return (
     <main className="grid-screen">
-      <GridToolbar
-        root={root}
-        filter={filter}
-        counts={counts}
-        thumbWidth={thumbWidth}
-        minThumbWidth={MIN_THUMB_WIDTH}
-        maxThumbWidth={MAX_THUMB_WIDTH}
-        selectedCount={state.selectedIds.length}
-        shownCount={shots.length}
-        onFilter={setFilter}
-        onThumbWidth={setThumbWidth}
-        onExport={() => setExporting(true)}
-        onClose={() => dispatch({ type: 'close' })}
-      />
       <div className="grid-body">
-        {shots.length ? (
-          <ThumbGrid
-            sections={sections}
-            shots={shots}
+        <div className="grid-main">
+          <GridToolbar
+            root={root}
+            filter={filter}
+            counts={counts}
             thumbWidth={thumbWidth}
-            settingsOf={settingsOf}
-            selected={selected}
-            focusedIndex={focusedIndex}
-            onPick={onPick}
-            onOpen={onOpen}
-            onMove={onMove}
-            keysEnabled={!exporting}
+            minThumbWidth={MIN_THUMB_WIDTH}
+            maxThumbWidth={MAX_THUMB_WIDTH}
+            selectedCount={state.selectedIds.length}
+            shownCount={shots.length}
+            onFilter={setFilter}
+            onThumbWidth={setThumbWidth}
+            onExport={() => setExporting(true)}
+            onClose={() => dispatch({ type: 'close' })}
           />
-        ) : (
-          <div className="grid-empty">
-            <p>No shots match.</p>
-            <button onClick={() => setFilter('all')}>Show all</button>
-          </div>
-        )}
+          {shots.length ? (
+            <ThumbGrid
+              sections={sections}
+              shots={shots}
+              thumbWidth={thumbWidth}
+              settingsOf={settingsOf}
+              selected={selected}
+              focusedIndex={focusedIndex}
+              onPick={onPick}
+              onOpen={onOpen}
+              onMove={onMove}
+              keysEnabled={!exporting}
+            />
+          ) : (
+            <div className="grid-empty">
+              <p>No shots match.</p>
+              <button onClick={() => setFilter('all')}>Show all</button>
+            </div>
+          )}
+        </div>
         <BatchPanel
           source={source}
           sourceLabel={focusedShot ? focusedShot.thermal.name : 'defaults'}

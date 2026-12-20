@@ -44,18 +44,9 @@
 /* ---- grid screen ---- */
 .grid-screen { height: 100%; display: flex; flex-direction: column; }
 
-.grid-toolbar {
-  /* room for the traffic lights of the hidden title bar */
-  display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 80px; min-height: 46px;
-  border-bottom: 1px solid var(--line); background: var(--panel); -webkit-app-region: drag;
-}
-.grid-toolbar > * { -webkit-app-region: no-drag; }
-.grid-toolbar .toolbar-spacer { flex: 1; align-self: stretch; -webkit-app-region: drag; }
-.grid-title { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 260px; }
-.grid-folder { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.icon-button { padding: 3px; width: 26px; height: 26px; display: grid; place-items: center; background: transparent; border-color: transparent; }
-.icon-button:hover { background: var(--bg); }
-.icon-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* the grid's controls: the top row of the thumbnail column (the batch panel runs full height beside it) */
+.grid-toolbar { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.grid-toolbar .main-bar-title { max-width: 260px; }
 .filters button { display: flex; align-items: center; gap: 6px; }
 .filters .count { font: 10px ui-monospace, Menlo, monospace; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 0 5px; }
 .filters button.on .count { color: var(--accent); }
@@ -65,7 +56,8 @@
 .size-slider svg.big { width: 15px; height: 15px; }
 
 .grid-body { flex: 1; min-height: 0; display: flex; }
-.grid-scroll { flex: 1; min-width: 0; overflow-y: auto; position: relative; outline: none; }
+.grid-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.grid-scroll { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; position: relative; outline: none; }
 .grid-canvas { position: relative; }
 .grid-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); }
 

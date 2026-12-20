@@ -54,13 +54,19 @@ export function Viewer() {
   const failed = error?.id === shot.id ? error.message : null
   return (
     <main className="viewer">
-      <Header shot={shot} />
-      {failed ? (
-        <div className="viewer-status error">Can't read {shot.thermal.name}: {failed}</div>
-      ) : loaded ? (
-        <ShotView key={loaded.shot.id} shot={loaded.shot} frame={loaded.frame} />
+      {!failed && loaded ? (
+        <ShotView key={loaded.shot.id} shot={loaded.shot} frame={loaded.frame} header={<Header shot={shot} />} />
       ) : (
-        <div className="viewer-status hint">Decoding {shot.thermal.name}…</div>
+        <div className="viewer-body">
+          <div className="viewer-main">
+            <Header shot={shot} />
+            {failed ? (
+              <div className="viewer-status error">Can't read {shot.thermal.name}: {failed}</div>
+            ) : (
+              <div className="viewer-status hint">Decoding {shot.thermal.name}…</div>
+            )}
+          </div>
+        </div>
       )}
     </main>
   )

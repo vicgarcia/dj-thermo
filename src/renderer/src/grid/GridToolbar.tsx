@@ -1,5 +1,5 @@
-// the grid's title bar: folder name, filters with counts, thumbnail size and export.
-// it doubles as the window's drag area (the title bar is hidden), so controls opt out of dragging
+// the row at the top of the thumbnail column: folder name, filters with counts, thumbnail size and
+// export
 
 export type ShotFilter = 'all' | 'visual' | 'thermal'
 
@@ -28,14 +28,14 @@ export function GridToolbar(props: Props) {
   const folder = props.root.split('/').filter(Boolean).pop() ?? props.root
   const exportCount = props.selectedCount || props.shownCount
   return (
-    <header className="grid-toolbar">
-      <div className="grid-title" title={props.root}>
+    <header className="main-bar grid-toolbar">
+      <div className="main-bar-title" title={props.root}>
         <button className="icon-button" aria-label="Close folder" title="Close folder" onClick={props.onClose}>
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M10 3.5 5.5 8l4.5 4.5" />
           </svg>
         </button>
-        <span className="grid-folder">{folder}</span>
+        <span className="main-bar-name">{folder}</span>
       </div>
 
       <div className="seg filters" role="radiogroup" aria-label="Filter">
@@ -53,7 +53,7 @@ export function GridToolbar(props: Props) {
         ))}
       </div>
 
-      <span className="toolbar-spacer" />
+      <span className="bar-spacer" />
 
       <label className="size-slider" title="Thumbnail size">
         <svg viewBox="0 0 16 16" aria-hidden="true">
