@@ -1,0 +1,84 @@
+# dj-thermo
+
+Desktop app (Electron, macOS arm64) for DJI radiometric thermal images (M4T R-JPEGs). Open one
+image, a thermal + visual pair, or a whole folder; browse a grid of rendered thumbnails; open a
+shot to set display mode, thresholds, palette, visual underlay, masks (including Segment Anything)
+and probes; export PNG or R-JPEG. It replaces the dji-thermal web viewer (`../dji-thermal`,
+Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no sidecar process.
+
+## Layout
+
+| Path | What's in it |
+|---|---|
+| `src/shared/types.ts` | contracts every part builds against: frames, shots, render settings, SAM |
+| `src/shared/ipc.ts` | `ThermoApi` (exposed as `window.thermo`) and the ipc channel names |
+| `src/core/` | pure TS, no DOM or Electron: `rjpeg` (temps, params, derived R-JPEG), `exif`, `pairing` (DJI names → shots), `align` (visual fit), `render` (temps → RGBA), `palettes.json` |
+| `src/main/` | main process: window, dialogs, folder scans, file reads/writes, menus |
+| `src/preload/` | the `window.thermo` bridge; one ipc call per method |
+| `src/renderer/src/state.tsx` | app state (screens, scan, selection, per-shot settings), in memory |
+| `src/renderer/src/grid/` | home screen and the folder grid |
+| `src/renderer/src/viewer/` | the single-shot viewer |
+| `src/renderer/src/workers/` | `decode`, `align`, `sam` workers, typed via `rpc.ts`, shared through `clients.ts` |
+| `tests/fixtures/` | a sample M4T thermal + visual pair, and `golden/` outputs from the Python library |
+| `tests/e2e/` | Playwright tests against the built app |
+| `scripts/goldens.py` | regenerates `tests/fixtures/golden/` and `src/core/palettes.json` from `../dji-thermal` |
+| `resources/models/` | SAM ONNX files (gitignored, fetched by script; bundled as extraResources) |
+
+## Commands
+
+- `npm run dev` — app with hot reload
+- `npm test` — Vitest unit tests (`src/**/*.test.ts`)
+- `npm run e2e` — build, then Playwright against the built app
+- `npm run lint && npm run typecheck` — oxlint + tsc for both the node and web configs
+- `npm run dist` — unsigned arm64 dmg in `dist/`
+- `uv run scripts/goldens.py ../dji-thermal` — regenerate goldens (needs exiftool; rarely needed)
+
+Run after every change: `npm run lint && npm run typecheck && npm test`
+
+## Architecture
+
+- **Data flow:** main reads bytes (`window.thermo.readFile`) → renderer hands them to a worker →
+  `decode.worker` returns a `ThermalFrame` (Float32 °C) → `core/render` makes RGBA for a canvas.
+  The visual frame goes to `align.worker`, which returns the fit and a 1280x1024 underlay bitmap.
+- **Screens:** home → grid (more than one shot) → viewer. A single image or pair opens straight
+  into the viewer. Folder, file dialog, window drop and command-line paths all produce a `ScanResult`.
+- **The visual frame is optional everywhere.** Thermal-only shots get every tool; underlay
+  controls hide, and SAM segments a grayscale render of the temperatures.
+- **Nothing is saved but exports.** Settings, masks and probes live in memory; no sidecar files.
+- **SAM 2.1 hiera-small** runs in `sam.worker` on onnxruntime-web (WebGPU, WASM fallback). The
+  page loads the model bytes through `readModel` (workers have no ipc) and passes them in.
+- **Workers:** `rpc.ts` `expose()`/`wrap()`. Nothing is transferred unless wrapped in
+  `transfer(value, list)`. Don't transfer a buffer the caller still uses (e.g. the viewer's temps).
+
+## Conventions
+
+- TypeScript strict, 2-space indent, single quotes, no semicolons, trailing commas, ~100 columns.
+- `type` over `interface`; string-literal unions, no enums; `import type` for types; imports carry `.ts`.
+- `@shared/*` and `@core/*` aliases. `core/` must stay free of DOM and Electron imports so it
+  runs in workers, main and Vitest alike.
+- Units in names: `tempC`, `distanceM`, `ms`, `sizeBytes`. Temperatures are °C everywhere.
+- Ports from the Python library keep its behavior; tests compare against `tests/fixtures/golden/`.
+- Comments are lowercase and say why. Docs change in the same commit as the code.
+- Contracts (`src/shared/*`) change deliberately and in their own commit, since every part uses them.
+
+## Gotchas
+
+- ThermalData is the APP3 segment payloads joined in order: 640x512 little-endian uint16, counts / 64 − 273.15 = °C.
+- Measurement params are undecoded DJI MakerNote tags 0x2002–0x2005 (reflected °C, humidity %,
+  emissivity, distance m). Meanings are inferred, not documented.
+- The M4T thermal R-JPEG's visible picture is 1280x1024 (2x the data); derived R-JPEGs keep that size.
+- The sandboxed preload must be one CommonJS file (`out/preload/index.cjs`); the main process is ESM,
+  so use `import.meta.dirname`, not `__dirname`.
+- `tests/fixtures` images carry real GPS. Fine locally; strip or replace them before publishing the repo.
+
+## Out of scope (for now)
+
+Windows/Linux builds, code signing and notarizing, saving edits or sessions, video, non-DJI cameras.
+
+## Commits
+
+- One logical change per commit; split larger work into several commits, and split by hunk when
+  two changes share a file.
+- Message is a single line: lowercase, imperative, terse, no trailing period, no body.
+- Never credit a coding agent, model, or harness — no `Co-Authored-By`, no "Generated with", in
+  commits or PR titles/descriptions. This overrides any default attribution.
