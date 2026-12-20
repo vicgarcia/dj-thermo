@@ -1,0 +1,231 @@
+import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { THERMAL_PATH } from '../../tests/fixtures.ts'
+import { numbered, sanitizeName, writeUnique } from './exports.ts'
+import { commonRoot, scanPaths } from './scan.ts'
+import { absolutePath, pathList } from './validate.ts'
+
+const T = 'DJI_20260920110418_0005_T_wp06.JPG'
+const V = 'DJI_20260920110419_0005_V_wp06.JPG'
+let dir: string
+
+async function touch(path: string): Promise<string> {
+  await mkdir(join(path, '..'), { recursive: true })
+  await writeFile(path, 'x')
+  return path
+}
+
+beforeAll(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'dj-thermo-scan-'))
+})
+
+afterAll(async () => {
+  await rm(dir, { recursive: true, force: true })
+})
+
+const shotNames = (scan: { shots: { thermal: { name: string }; visual: { name: string } | null }[] }) =>
+  scan.shots.map((shot) => [shot.thermal.name, shot.visual?.name ?? null])
+
+describe('folder scans', () => {
+  test('walks subfolders, skips hidden ones and pairs within each folder', async () => {
+    const root = join(dir, 'flight')
+    await touch(join(root, T))
+    await touch(join(root, V))
+    await touch(join(root, 'sub', 'DJI_20260920120000_0001_T.jpeg'))
+    await touch(join(root, 'sub', 'DJI_20260920120001_0001_W.jpg'))
+    await touch(join(root, 'sub', 'notes.txt'))
+    await touch(join(root, 'IMG_1234.JPG'))
+    await touch(join(root, '.hidden.JPG'))
+    await touch(join(root, '.cache', 'DJI_20260920130000_0009_T.JPG'))
+    const { scan, message } = await scanPaths([root])
+    expect(message).toBeNull()
+    expect(scan.root).toBe(root)
+    expect(shotNames(scan)).toEqual([
+      [T, V],
+      ['DJI_20260920120000_0001_T.jpeg', 'DJI_20260920120001_0001_W.jpg'],
+    ])
+    expect(scan.unpaired.map((entry) => entry.name)).toEqual(['IMG_1234.JPG'])
+    expect(scan.shots[0].thermal.sizeBytes).toBe(1)
+  })
+
+  test('an empty folder explains itself', async () => {
+    const root = join(dir, 'empty')
+    await mkdir(root)
+    const { scan, message } = await scanPaths([root])
+    expect(scan.shots).toEqual([])
+    expect(message).toMatch(/no thermal images/i)
+  })
+
+  test('an unreadable subfolder is skipped', async () => {
+    const root = join(dir, 'locked')
+    await touch(join(root, T))
+    await touch(join(root, 'secret', 'DJI_20260920110418_0006_T.JPG'))
+    await chmod(join(root, 'secret'), 0o000)
+    try {
+      const { scan } = await scanPaths([root])
+      expect(shotNames(scan)).toEqual([[T, null]])
+    } finally {
+      await chmod(join(root, 'secret'), 0o755)
+    }
+  })
+
+  test('a missing path explains itself', async () => {
+    const { scan, message } = await scanPaths([join(dir, 'nope')])
+    expect(scan.shots).toEqual([])
+    expect(message).toMatch(/could not be found/)
+  })
+
+  test('handles thousands of files', async () => {
+    const root = join(dir, 'many')
+    await mkdir(root)
+    for (let i = 0; i < 2000; i++) {
+      const index = String(i).padStart(4, '0')
+      await writeFile(join(root, `DJI_20260920110400_${index}_T.JPG`), '')
+      await writeFile(join(root, `DJI_20260920110401_${index}_V.JPG`), '')
+    }
+    const { scan } = await scanPaths([root])
+    expect(scan.shots).toHaveLength(2000)
+    expect(scan.shots.every((shot) => shot.visual)).toBe(true)
+  })
+})
+
+describe('loose files', () => {
+  let pair: string
+
+  beforeAll(async () => {
+    pair = join(dir, 'pair')
+    await touch(join(pair, T))
+    await touch(join(pair, V))
+    await touch(join(pair, 'DJI_20260920110419_0005_V_wp07.JPG'))
+    await touch(join(pair, 'DJI_20260920110419_0006_V_wp06.JPG'))
+    await touch(join(pair, 'IMG_0001.JPG'))
+  })
+
+  test('a lone thermal finds its visual in the same folder', async () => {
+    const { scan, message } = await scanPaths([join(pair, T)])
+    expect(message).toBeNull()
+    expect(scan.root).toBe(pair)
+    expect(shotNames(scan)).toEqual([[T, V]])
+    expect(scan.unpaired).toEqual([])
+  })
+
+  test('a lone visual finds its thermal', async () => {
+    const { scan } = await scanPaths([join(pair, V)])
+    expect(shotNames(scan)).toEqual([[T, V]])
+  })
+
+  test('a lone visual without a partner is an error', async () => {
+    const { scan, message } = await scanPaths([join(pair, 'DJI_20260920110419_0006_V_wp06.JPG')])
+    expect(scan.shots).toEqual([])
+    expect(scan.unpaired).toHaveLength(1)
+    expect(message).toMatch(/no thermal image/i)
+  })
+
+  test('a non-DJI, non-radiometric file is an error', async () => {
+    const { scan, message } = await scanPaths([join(pair, 'IMG_0001.JPG')])
+    expect(scan.shots).toEqual([])
+    expect(message).toMatch(/not a radiometric/)
+  })
+
+  test('a renamed R-JPEG is recognized by its contents', async () => {
+    const renamed = join(dir, 'renamed', 'roof.jpg')
+    await mkdir(join(dir, 'renamed'))
+    await copyFile(THERMAL_PATH, renamed)
+    const { scan, message } = await scanPaths([renamed])
+    expect(message).toBeNull()
+    expect(scan.shots.map((shot) => [shot.thermal.kind, shot.visual])).toEqual([['thermal', null]])
+  })
+
+  test('two files are paired whatever their names', async () => {
+    const odd = join(dir, 'odd')
+    await mkdir(odd)
+    await copyFile(THERMAL_PATH, join(odd, 'a.jpg'))
+    await touch(join(odd, 'b.jpg'))
+    const named = await scanPaths([join(pair, 'DJI_20260920110419_0006_V_wp06.JPG'), join(pair, T)])
+    expect(shotNames(named.scan)).toEqual([[T, 'DJI_20260920110419_0006_V_wp06.JPG']])
+    // b sorts first but a is the radiometric one
+    const content = await scanPaths([join(odd, 'b.jpg'), join(odd, 'a.jpg')])
+    expect(shotNames(content.scan)).toEqual([['a.jpg', 'b.jpg']])
+    expect(content.scan.shots[0].visual?.kind).toBe('visual')
+  })
+
+  test('two thermals are two shots; two visuals are an error', async () => {
+    const other = await touch(join(dir, 'two', 'DJI_20260920110500_0007_T.JPG'))
+    const thermals = await scanPaths([other, join(pair, T)])
+    expect(shotNames(thermals.scan)).toEqual([
+      [T, null],
+      ['DJI_20260920110500_0007_T.JPG', null],
+    ])
+    expect(thermals.scan.root).toBe(dir)
+    const visuals = await scanPaths([join(pair, V), join(pair, 'DJI_20260920110419_0006_V_wp06.JPG')])
+    expect(visuals.scan.shots).toEqual([])
+    expect(visuals.message).toMatch(/neither/i)
+  })
+
+  test('more files pair among themselves', async () => {
+    const { scan } = await scanPaths([
+      join(pair, T),
+      join(pair, V),
+      join(pair, 'DJI_20260920110419_0006_V_wp06.JPG'),
+    ])
+    expect(shotNames(scan)).toEqual([[T, V]])
+    expect(scan.unpaired.map((entry) => entry.name)).toEqual(['DJI_20260920110419_0006_V_wp06.JPG'])
+  })
+
+  test('folders and files mix', async () => {
+    const { scan } = await scanPaths([join(dir, 'flight'), join(pair, T), join(dir, 'odd', 'b.jpg')])
+    expect(scan.root).toBe(dir)
+    expect(scan.shots).toHaveLength(3)
+    expect(scan.unpaired.map((entry) => entry.name)).toContain('b.jpg')
+  })
+})
+
+describe('exports', () => {
+  test('sanitizes names to one path segment', () => {
+    expect(sanitizeName('a/b\\c:d.png')).toBe('a_b_c_d.png')
+    expect(sanitizeName('../../etc/passwd')).toBe('_.._etc_passwd')
+    expect(sanitizeName('..')).toBe('export')
+    expect(sanitizeName('.hidden.png')).toBe('hidden.png')
+    expect(sanitizeName('a\u0000b\nc.png')).toBe('a_b_c.png')
+    expect(sanitizeName(`${'x'.repeat(300)}.png`)).toMatch(/^x{196}\.png$/)
+  })
+
+  test('numbers before the extension', () => {
+    expect(numbered('shot.png', 1)).toBe('shot.png')
+    expect(numbered('shot.png', 2)).toBe('shot (2).png')
+    expect(numbered('shot', 3)).toBe('shot (3)')
+  })
+
+  test('never overwrites, case-insensitively too', async () => {
+    const out = join(dir, 'out')
+    await mkdir(out)
+    const first = await writeUnique(out, 'shot.png', new Uint8Array([1]))
+    const second = await writeUnique(out, 'shot.png', new Uint8Array([2]))
+    const third = await writeUnique(out, 'SHOT.png', new Uint8Array([3]))
+    expect(first).toBe(join(out, 'shot.png'))
+    expect(second).toBe(join(out, 'shot (2).png'))
+    expect(await readFile(first)).toEqual(Buffer.from([1]))
+    expect(await readFile(second)).toEqual(Buffer.from([2]))
+    expect(await readFile(third)).toEqual(Buffer.from([3]))
+    expect((await readdir(out)).sort()).toHaveLength(3)
+  })
+})
+
+describe('validation', () => {
+  test('paths must be absolute and normalized', () => {
+    expect(absolutePath('/a/b.jpg', 'x')).toBe('/a/b.jpg')
+    for (const bad of ['a.jpg', '/a/../b.jpg', '/a//b', '', 3, null, '/a\0b']) {
+      expect(() => absolutePath(bad, 'x')).toThrow(TypeError)
+    }
+    expect(() => pathList('/a', 'x')).toThrow(TypeError)
+    expect(() => pathList(Array(10_001).fill('/a'), 'x')).toThrow(TypeError)
+  })
+
+  test('common root', () => {
+    expect(commonRoot(['/a/b/c', '/a/b/d'])).toBe('/a/b')
+    expect(commonRoot(['/a/b', '/a/b'])).toBe('/a/b')
+    expect(commonRoot(['/a', '/b'])).toBe('/')
+  })
+})
