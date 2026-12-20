@@ -18,7 +18,8 @@ export type ThermalFrame = {
   height: number
   temps: Float32Array
   params: ThermalParams
-  // min / max over the whole frame, precomputed because every render needs them
+  // min / max over the whole frame, as float32 values of temps; precomputed because every render
+  // needs them
   minC: number
   maxC: number
 }
@@ -97,7 +98,8 @@ export type PaletteName = 'inferno' | 'viridis' | 'turbo' | 'coolwarm' | 'Spectr
 export type OutsideStyle = 'gray' | 'dim' | 'clear'
 
 // auto: each image's own full range (of the selected pixels). fixed: the same °C band for every
-// image, which is what makes a batch of roofs comparable
+// image, applied as given (ordered, never clamped to an image's range), which is what makes a batch
+// of roofs comparable: the same temperature gets the same color in every image
 export type Band = { kind: 'auto' } | { kind: 'fixed'; lo: number; hi: number }
 
 // everything that decides how temperatures become pixels. batch-apply copies one of these onto many
