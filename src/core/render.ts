@@ -2,8 +2,8 @@
 // histogram (static/index.html) into pure functions over typed arrays, shared by the viewer, the
 // grid thumbnails (in decode.worker) and exports. no DOM: callers put the RGBA into ImageData.
 //
-// owner: workstream C. this file holds a minimal working 'abs' render so the UI can run; C replaces
-// it with all modes, outside styles, histogram and colorbar, plus tests.
+// owner: workstream C. this file holds minimal working versions ('abs' render, linear colorbar) so
+// the UI can run; C replaces them with all modes and outside styles, plus tests.
 
 import type { OutsideStyle, PaletteName, RenderSettings, ThermalFrame } from '@shared/types.ts'
 import palettesJson from './palettes.json'
@@ -80,28 +80,38 @@ export function renderThermal(
 }
 
 // counts of the selected pixels in `bins` equal steps between stats.min and stats.max
-export function histogram(_stats: SelectionStats, _bins: number): Uint32Array {
-  throw new Error('histogram: not implemented (workstream C)')
+export function histogram(stats: SelectionStats, bins: number): Uint32Array {
+  // stub: C keeps or replaces this
+  const counts = new Uint32Array(bins)
+  const span = stats.max - stats.min || 1
+  for (const value of stats.sorted) counts[Math.min(bins - 1, Math.floor(((value - stats.min) / span) * bins))]++
+  return counts
 }
 
-// the palette as the current settings apply it across [lo, hi], `length` RGB steps from lo to hi
+// the palette as the current settings apply it across [lo, hi]: `length` RGB triples from lo to hi
 // (for the legend and the histogram bar colors)
-export function colorbar(
-  _settings: RenderSettings,
-  _stats: SelectionStats,
-  _length: number,
-): Uint8ClampedArray {
-  throw new Error('colorbar: not implemented (workstream C)')
+export function colorbar(settings: RenderSettings, stats: SelectionStats, length: number): Uint8ClampedArray {
+  // stub: linear only; C makes it follow the mode (equalized, isotherm steps)
+  const lut = PALETTES[settings.palette]
+  const out = new Uint8ClampedArray(length * 3)
+  void stats
+  for (let i = 0; i < length; i++) {
+    const color = lut[Math.round((i / Math.max(1, length - 1)) * 255)]
+    out.set(color, i * 3)
+  }
+  return out
 }
 
 // the export file name, as the old viewer built it:
 // <stem>[_equalized|_iso<step>][_overlay]_<palette>_<lo>-<hi>.<ext>
 export function exportName(
-  _sourceName: string,
-  _settings: RenderSettings,
-  _band: { lo: number; hi: number },
-  _overlay: boolean,
-  _ext: 'png' | 'JPG',
+  sourceName: string,
+  settings: RenderSettings,
+  band: { lo: number; hi: number },
+  overlay: boolean,
+  ext: 'png' | 'JPG',
 ): string {
-  throw new Error('exportName: not implemented (workstream C)')
+  const mode = settings.mode === 'eq' ? '_equalized' : settings.mode === 'iso' ? `_iso${settings.stepC}` : ''
+  const stem = sourceName.replace(/\.jpe?g$/i, '')
+  return `${stem}${mode}${overlay ? '_overlay' : ''}_${settings.palette}_${band.lo.toFixed(1)}-${band.hi.toFixed(1)}.${ext}`
 }
