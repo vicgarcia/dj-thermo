@@ -6,8 +6,10 @@
 // the visual can be passed at any resolution: scale is a fraction of its width and dx/dy are in
 // thermal pixels, so neither depends on it. a full 8064x6048 frame is needless work: downscale it
 // to fitVisualWidth() first (footprint ≈ thermal resolution, ~1540 px wide on the M4T). that lands
-// on the full-resolution python fit and takes ~0.6 s; the cost is mostly 21 x (two lanczos crops,
-// two edge maps, one 600x720 fft correlation), so a bigger visual barely changes it.
+// on the full-resolution python fit and takes ~0.6 s in node, ~0.9 s in the electron worker. the
+// cost is 21 x (one lanczos window plus crop, two edge maps, one 600x720 fft correlation); the
+// visual's resolution barely changes it. downscale with resampleBox (lanczos, like PIL): a softer
+// downscale (e.g. canvas 'high') was enough to move dy a pixel off the python fit.
 
 import type { FitResult } from '@shared/types.ts'
 import { fastSize, irfft2, rfft2 } from './fft.ts'
