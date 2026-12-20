@@ -80,6 +80,9 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
   so use `import.meta.dirname`, not `__dirname`.
 - Pairing ignores the extension and prefers V, then W, then Z, then the smallest time gap; each
   visual is used once. Two loose files are always paired, whatever their names.
+- Alignment is sensitive to how the visual is downscaled: use core's lanczos `resampleBox` with
+  `fitVisualWidth`, not canvas `resizeQuality`, which blurs enough to move dy by a pixel. A full
+  align takes ~1.3 s in the worker (fit ~0.9 s over 21 scales); cache the result per shot.
 - The SAM decoder export always returns 3 candidates; predict keeps the highest-scoring one for every
   prompt. Its mask-input path is missing (not needed for points and boxes).
 - Threaded WASM would need cross-origin isolation (a custom protocol with COOP/COEP), so ORT runs
