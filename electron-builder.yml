@@ -6,10 +6,17 @@ directories:
 files:
   - out/**
   - package.json
+# no native modules and no runtime dependencies: everything is bundled into out/
+npmRebuild: false
+electronLanguages:
+  - en
 # the SAM model ships outside the asar so it can be read by path
 extraResources:
   - from: resources/models
     to: models
+    filter:
+      - '**/*'
+      - '!.gitkeep'
 mac:
   target:
     - target: dmg
@@ -17,3 +24,19 @@ mac:
   category: public.app-category.photography
   # unsigned for now; signing and notarizing come when the app is shared
   identity: null
+  # lets Finder "Open With" and drops on the Dock icon hand JPEGs and folders to the app, which
+  # arrive as app 'open-file' events. Alternate: never steal the default JPEG viewer
+  extendInfo:
+    CFBundleDocumentTypes:
+      - CFBundleTypeName: JPEG image
+        CFBundleTypeRole: Viewer
+        LSHandlerRank: Alternate
+        LSItemContentTypes:
+          - public.jpeg
+      - CFBundleTypeName: Folder
+        CFBundleTypeRole: Viewer
+        LSHandlerRank: Alternate
+        LSItemContentTypes:
+          - public.folder
+dmg:
+  writeUpdateInfo: false
