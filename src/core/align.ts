@@ -105,6 +105,67 @@ function taps(inSize: number, box0: number, box1: number, outSize: number): Taps
   return { start, count, weights, maxTaps }
 }
 
+// the source rows a set of vertical taps reads, [lo, hi)
+function rowSpan(ty: Taps): [number, number] {
+  let lo = Infinity
+  let hi = -Infinity
+  for (let o = 0; o < ty.count.length; o++) {
+    if (ty.count[o] === 0) continue
+    lo = Math.min(lo, ty.start[o])
+    hi = Math.max(hi, ty.start[o] + ty.count[o])
+  }
+  return hi > lo ? [lo, hi] : [0, 0]
+}
+
+// horizontal pass over source rows [rowLo, rowHi): (rowHi - rowLo) x outWidth, row-major
+function horizontalPass(image: GrayImage, tx: Taps, rowLo: number, rowHi: number): Float32Array {
+  const { width, data } = image
+  const outWidth = tx.count.length
+  const mid = new Float32Array(Math.max(0, rowHi - rowLo) * outWidth)
+  const { start, count, weights, maxTaps } = tx
+  for (let y = rowLo; y < rowHi; y++) {
+    const src = y * width
+    const dst = (y - rowLo) * outWidth
+    for (let o = 0, w = 0; o < outWidth; o++, w += maxTaps) {
+      const s = src + start[o]
+      const n = count[o]
+      let sum = 0
+      for (let i = 0; i < n; i++) sum += data[s + i] * weights[w + i]
+      mid[dst + o] = sum
+    }
+  }
+  return mid
+}
+
+// vertical pass over a horizontalPass result whose first row is source row rowLo, reading
+// outWidth columns from column colOffset. per output pixel over its column of taps: one store
+// per pixel instead of one per tap
+function verticalPass(
+  mid: Float32Array,
+  midWidth: number,
+  rowLo: number,
+  ty: Taps,
+  colOffset: number,
+  outWidth: number,
+): Float32Array {
+  const outHeight = ty.count.length
+  const out = new Float32Array(outWidth * outHeight)
+  const { start, count, weights, maxTaps } = ty
+  for (let o = 0; o < outHeight; o++) {
+    const n = count[o]
+    if (n === 0) continue
+    const w = o * maxTaps
+    const s = (start[o] - rowLo) * midWidth + colOffset
+    const dst = o * outWidth
+    for (let x = 0; x < outWidth; x++) {
+      let sum = 0
+      for (let i = 0, src = s + x; i < n; i++, src += midWidth) sum += mid[src] * weights[w + i]
+      out[dst + x] = sum
+    }
+  }
+  return out
+}
+
 // resizes the box region of a gray image to outWidth x outHeight (PIL resize with box=...).
 // horizontal pass first, over only the source rows the vertical pass reads
 export function resampleBox(
@@ -113,45 +174,10 @@ export function resampleBox(
   outWidth: number,
   outHeight: number,
 ): Float32Array {
-  const { width, height, data } = image
-  const tx = taps(width, box.x, box.x + box.width, outWidth)
-  const ty = taps(height, box.y, box.y + box.height, outHeight)
-  let rowLo = height
-  let rowHi = 0
-  for (let o = 0; o < outHeight; o++) {
-    if (ty.count[o] === 0) continue
-    rowLo = Math.min(rowLo, ty.start[o])
-    rowHi = Math.max(rowHi, ty.start[o] + ty.count[o])
-  }
-  const out = new Float32Array(outWidth * outHeight)
-  if (rowHi <= rowLo) return out
-  const mid = new Float32Array((rowHi - rowLo) * outWidth)
-  const { start: xStart, count: xCount, weights: xWeights, maxTaps: xTaps } = tx
-  for (let y = rowLo; y < rowHi; y++) {
-    const src = y * width
-    const dst = (y - rowLo) * outWidth
-    for (let o = 0, w = 0; o < outWidth; o++, w += xTaps) {
-      const s = src + xStart[o]
-      const n = xCount[o]
-      let sum = 0
-      for (let i = 0; i < n; i++) sum += data[s + i] * xWeights[w + i]
-      mid[dst + o] = sum
-    }
-  }
-  // per output pixel over its column of taps: one store per pixel instead of one per tap
-  for (let o = 0; o < outHeight; o++) {
-    const n = ty.count[o]
-    if (n === 0) continue
-    const w = o * ty.maxTaps
-    const s = (ty.start[o] - rowLo) * outWidth
-    const dst = o * outWidth
-    for (let x = 0; x < outWidth; x++) {
-      let sum = 0
-      for (let i = 0, src = s + x; i < n; i++, src += outWidth) sum += mid[src] * ty.weights[w + i]
-      out[dst + x] = sum
-    }
-  }
-  return out
+  const tx = taps(image.width, box.x, box.x + box.width, outWidth)
+  const ty = taps(image.height, box.y, box.y + box.height, outHeight)
+  const [rowLo, rowHi] = rowSpan(ty)
+  return verticalPass(horizontalPass(image, tx, rowLo, rowHi), outWidth, rowLo, ty, 0, outWidth)
 }
 
 // ---- edges ----
@@ -161,24 +187,22 @@ export function resampleBox(
 // edges are what the visual and thermal frames have in common
 export function edges(a: Real, width: number, height: number): Float32Array {
   const n = width * height
-  const v = new Float32Array(n)
+  const last = width - 1
+  // vertical then horizontal smoothing, one row at a time through a scratch row
+  const v = new Float32Array(width)
+  const s = new Float32Array(n)
   for (let y = 0; y < height; y++) {
     const up = (y === 0 ? height - 1 : y - 1) * width
     const down = (y === height - 1 ? 0 : y + 1) * width
     const row = y * width
-    for (let x = 0; x < width; x++) v[row + x] = (a[up + x] + 2 * a[row + x] + a[down + x]) / 4
-  }
-  const s = new Float32Array(n)
-  const last = width - 1
-  for (let y = 0; y < height; y++) {
-    const row = y * width
+    for (let x = 0; x < width; x++) v[x] = (a[up + x] + 2 * a[row + x] + a[down + x]) / 4
     if (width === 1) {
-      s[row] = v[row]
+      s[row] = v[0]
       continue
     }
-    s[row] = (v[row + last] + 2 * v[row] + v[row + 1]) / 4
-    for (let x = 1; x < last; x++) s[row + x] = (v[row + x - 1] + 2 * v[row + x] + v[row + x + 1]) / 4
-    s[row + last] = (v[row + last - 1] + 2 * v[row + last] + v[row]) / 4
+    s[row] = (v[last] + 2 * v[0] + v[1]) / 4
+    for (let x = 1; x < last; x++) s[row + x] = (v[x - 1] + 2 * v[x] + v[x + 1]) / 4
+    s[row + last] = (v[last - 1] + 2 * v[last] + v[0]) / 4
   }
   const g = new Float32Array(n)
   let sum = 0
@@ -235,6 +259,7 @@ export function fitVisual(
   const t = edges(temps, thermalWidth, thermalHeight)
   const tf = rfft2(t, thermalWidth, thermalHeight, padWidth, padHeight)
 
+  const { width: vw, height: vh } = visual
   let best: FitResult | null = null
   const lo = scale0 * (1 - FIT_SCALE_RANGE)
   const step = (scale0 * (1 + FIT_SCALE_RANGE) - lo) / (FIT_SCALE_STEPS - 1)
@@ -245,8 +270,20 @@ export function fitVisual(
     // (the python does the same; the final score uses an exact crop)
     const bigScale = (scale * winWidth) / thermalWidth
     const bigFit = { scale: bigScale, dx: 0, dy: 0 }
-    const bigBox = footprintRect(visual.width, visual.height, bigFit, thermalWidth, thermalHeight)
-    const win = edges(resampleBox(visual, bigBox, winWidth, winHeight), winWidth, winHeight)
+    const bigBox = footprintRect(vw, vh, bigFit, thermalWidth, thermalHeight)
+    const tx = taps(vw, bigBox.x, bigBox.x + bigBox.width, winWidth)
+    const tyWin = taps(vh, bigBox.y, bigBox.y + bigBox.height, winHeight)
+    const cropTaps = (dy: number) => {
+      const box = footprintRect(vw, vh, { scale, dx: 0, dy }, thermalWidth, thermalHeight)
+      return taps(vh, box.y, box.y + box.height, thermalHeight)
+    }
+    // the exact crop at (dx, dy) has the window's column spacing and sits margin + dx columns in,
+    // so it reuses the window's horizontal pass. the rows cover the window and every crop dy
+    const spans = [tyWin, cropTaps(-margin), cropTaps(margin)].map(rowSpan)
+    const rowLo = Math.min(...spans.map(([lo]) => lo))
+    const rowHi = Math.max(...spans.map(([, hi]) => hi))
+    const mid = horizontalPass(visual, tx, rowLo, rowHi)
+    const win = edges(verticalPass(mid, winWidth, rowLo, tyWin, 0, winWidth), winWidth, winHeight)
     const wf = rfft2(win, winWidth, winHeight, padWidth, padHeight)
     // wf * conj(tf)
     for (let k = 0; k < wf.re.length; k++) {
@@ -263,8 +300,7 @@ export function fitVisual(
     for (let k = 1; k < corr.length; k++) if (corr[k] > corr[at]) at = k
     const dx = (at % lags) - margin
     const dy = Math.floor(at / lags) - margin
-    const box = footprintRect(visual.width, visual.height, { scale, dx, dy }, thermalWidth, thermalHeight)
-    const cropPixels = resampleBox(visual, box, thermalWidth, thermalHeight)
+    const cropPixels = verticalPass(mid, winWidth, rowLo, cropTaps(dy), margin + dx, thermalWidth)
     const crop = edges(cropPixels, thermalWidth, thermalHeight)
     let dot = 0
     for (let k = 0; k < crop.length; k++) dot += crop[k] * t[k]
