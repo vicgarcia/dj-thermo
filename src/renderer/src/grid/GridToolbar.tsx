@@ -1,4 +1,4 @@
-// the grid's title bar: folder name, filters with counts, name search, thumbnail size and export.
+// the grid's title bar: folder name, filters with counts, thumbnail size and export.
 // it doubles as the window's drag area (the title bar is hidden), so controls opt out of dragging
 
 export type ShotFilter = 'all' | 'visual' | 'thermal'
@@ -13,14 +13,12 @@ type Props = {
   root: string
   filter: ShotFilter
   counts: Record<ShotFilter, number>
-  query: string
   thumbWidth: number
   minThumbWidth: number
   maxThumbWidth: number
   selectedCount: number
   shownCount: number
   onFilter: (filter: ShotFilter) => void
-  onQuery: (query: string) => void
   onThumbWidth: (width: number) => void
   onExport: () => void
   onClose: () => void
@@ -54,21 +52,6 @@ export function GridToolbar(props: Props) {
           </button>
         ))}
       </div>
-
-      <label className="search">
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="7" cy="7" r="4.5" />
-          <path d="m10.5 10.5 3 3" />
-        </svg>
-        <input
-          type="search"
-          placeholder="Filter by name"
-          aria-label="Filter by name"
-          value={props.query}
-          onChange={(event) => props.onQuery(event.target.value)}
-          onKeyDown={(event) => event.key === 'Escape' && props.onQuery('')}
-        />
-      </label>
 
       <span className="toolbar-spacer" />
 

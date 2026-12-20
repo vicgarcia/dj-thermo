@@ -118,10 +118,7 @@ test('selects with click, ⌘-click, ⇧-click, ⌘A and Esc', async () => {
   await expect(page.locator('.thumb.selected')).toHaveCount(2)
 })
 
-test('filters by name and kind', async () => {
-  await page.getByLabel('Filter by name').fill('_0007_')
-  await expect(page.locator('.thumb')).toHaveCount(1)
-  await page.getByLabel('Filter by name').fill('')
+test('filters by kind', async () => {
   // the visual pairs with one shot once the main process pairs files (the stub scan doesn't)
   const withVisual = page.getByRole('radio', { name: /With visual/ })
   const paired = Number(await withVisual.locator('.count').textContent())

@@ -13,7 +13,7 @@
 :is(.grid-screen, .home) button.ghost:hover { color: var(--text); }
 :is(.grid-screen, .home) :is(button, select, input):focus-visible { outline: 2px solid rgba(255, 159, 28, 0.6); outline-offset: 1px; }
 .grid-screen .mono { font: 11px ui-monospace, Menlo, monospace; }
-.grid-screen :is(select, input[type='number'], input[type='search']) {
+.grid-screen :is(select, input[type='number']) {
   font: inherit; color: var(--text); background: var(--bg);
   border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px;
 }
@@ -58,9 +58,6 @@
 .filters button { display: flex; align-items: center; gap: 6px; }
 .filters .count { font: 10px ui-monospace, Menlo, monospace; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 0 5px; }
 .filters button.on .count { color: var(--accent); }
-.search { position: relative; display: flex; align-items: center; }
-.search svg { position: absolute; left: 7px; width: 13px; height: 13px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; pointer-events: none; }
-.grid-screen .search input { width: 180px; padding-left: 24px; }
 .size-slider { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .size-slider input { width: 110px; }
 .size-slider svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.4; }

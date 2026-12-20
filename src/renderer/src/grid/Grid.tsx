@@ -34,13 +34,10 @@ function subfolder(root: string, path: string): string {
   return dir.startsWith(`${root}/`) ? dir.slice(root.length + 1) : dir
 }
 
-function matches(shot: Shot, filter: ShotFilter, query: string): boolean {
-  if (filter === 'visual' && !shot.visual) return false
-  if (filter === 'thermal' && shot.visual) return false
-  if (!query) return true
-  return (
-    shot.thermal.name.toLowerCase().includes(query) || (shot.visual?.name.toLowerCase().includes(query) ?? false)
-  )
+function matches(shot: Shot, filter: ShotFilter): boolean {
+  if (filter === 'visual') return shot.visual !== null
+  if (filter === 'thermal') return shot.visual === null
+  return true
 }
 
 export function Grid() {
@@ -50,7 +47,6 @@ export function Grid() {
   const root = scan?.root ?? ''
 
   const [filter, setFilter] = useState<ShotFilter>('all')
-  const [query, setQuery] = useState('')
   const [thumbWidth, setThumbWidth] = useState(loadThumbWidth)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
@@ -71,10 +67,9 @@ export function Grid() {
 
   // one section per subfolder, in name order; the flat order is the sections concatenated
   const { sections, shots } = useMemo(() => {
-    const needle = query.trim().toLowerCase()
     const groups = new Map<string, Shot[]>()
     for (const shot of allShots) {
-      if (!matches(shot, filter, needle)) continue
+      if (!matches(shot, filter)) continue
       const key = subfolder(root, shot.thermal.path)
       const group = groups.get(key)
       if (group) group.push(shot)
@@ -84,7 +79,7 @@ export function Grid() {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([key, shots]) => ({ key, label: key || 'This folder', shots }))
     return { sections, shots: sections.flatMap((section) => section.shots) }
-  }, [allShots, filter, query, root])
+  }, [allShots, filter, root])
 
   const order = useMemo(() => shots.map((shot) => shot.id), [shots])
   const selected = useMemo(() => new Set(state.selectedIds), [state.selectedIds])
@@ -197,14 +192,12 @@ export function Grid() {
         root={root}
         filter={filter}
         counts={counts}
-        query={query}
         thumbWidth={thumbWidth}
         minThumbWidth={MIN_THUMB_WIDTH}
         maxThumbWidth={MAX_THUMB_WIDTH}
         selectedCount={state.selectedIds.length}
         shownCount={shots.length}
         onFilter={setFilter}
-        onQuery={setQuery}
         onThumbWidth={setThumbWidth}
         onExport={() => setExporting(true)}
         onClose={() => dispatch({ type: 'close' })}
@@ -226,14 +219,7 @@ export function Grid() {
         ) : (
           <div className="grid-empty">
             <p>No shots match.</p>
-            <button
-              onClick={() => {
-                setFilter('all')
-                setQuery('')
-              }}
-            >
-              Clear filters
-            </button>
+            <button onClick={() => setFilter('all')}>Show all</button>
           </div>
         )}
         <BatchPanel
