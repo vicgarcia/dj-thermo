@@ -24,6 +24,20 @@ button {
 }
 button:hover { border-color: var(--muted); }
 
+/* the title bar of the grid and the viewer. it doubles as the window's drag area (the native title
+   bar is hidden), so its controls opt out of dragging; the left padding clears the traffic lights */
+.toolbar {
+  flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 80px; min-height: 46px;
+  border-bottom: 1px solid var(--line); background: var(--panel); -webkit-app-region: drag; user-select: none;
+}
+.toolbar > * { -webkit-app-region: no-drag; }
+.toolbar .toolbar-spacer { flex: 1; align-self: stretch; -webkit-app-region: drag; }
+.toolbar-title { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 420px; }
+.toolbar-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon-button { padding: 3px; width: 26px; height: 26px; display: grid; place-items: center; background: transparent; border-color: transparent; }
+.icon-button:hover { background: var(--bg); }
+.icon-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
 .row { display: flex; gap: 8px; align-items: center; }
 .hint { color: var(--muted); }
 .error { color: #ff5a4f; }
