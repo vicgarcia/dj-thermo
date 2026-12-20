@@ -13,3 +13,6 @@ playwright-report/
 
 # junk
 .DS_Store
+
+# agent worktrees
+.claude/worktrees/
