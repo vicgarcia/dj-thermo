@@ -185,17 +185,9 @@ export function Grid() {
   const source = focusedShot ? settingsOf(focusedShot.id) : state.defaults
 
   const onApply = useCallback(
-    (settings: RenderSettings) => {
-      // apply-settings also replaces the defaults, which would repaint every untouched shot outside
-      // the targets; pin those to what they show now first, so only the targets change
-      const targetIds = new Set(targets.map((shot) => shot.id))
-      const untouched = allShots
-        .filter((shot) => !targetIds.has(shot.id) && !(shot.id in shotSettings))
-        .map((shot) => shot.id)
-      if (untouched.length) dispatch({ type: 'apply-settings', ids: untouched, settings: defaults })
-      dispatch({ type: 'apply-settings', ids: [...targetIds], settings })
-    },
-    [targets, allShots, shotSettings, defaults, dispatch],
+    (settings: RenderSettings) =>
+      dispatch({ type: 'apply-settings', ids: targets.map((shot) => shot.id), settings }),
+    [targets, dispatch],
   )
 
   if (!scan) return null

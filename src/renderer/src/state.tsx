@@ -16,7 +16,7 @@ export type AppState = {
   selectedIds: string[] // grid selection, in click order
   // settings for shots that have been changed or batch-applied; others use `defaults`
   settings: Record<string, RenderSettings>
-  // what new and untouched shots render with; batch-apply also updates it
+  // what new and untouched shots render with; a batch-apply to every shot also updates it
   defaults: RenderSettings
 }
 
@@ -74,7 +74,9 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'apply-settings': {
       const settings = { ...state.settings }
       for (const id of action.ids) settings[id] = action.settings
-      return { ...state, settings, defaults: action.settings }
+      // only a batch over every shot changes what untouched shots render with
+      const all = (state.scan?.shots.length ?? 0) === action.ids.length
+      return { ...state, settings, defaults: all ? action.settings : state.defaults }
     }
   }
 }
