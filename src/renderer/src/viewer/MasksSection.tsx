@@ -65,7 +65,11 @@ export function MasksSection({ masks, tool, prefs, sam, onTool, onPrefs, onMasks
           />
         </>
       )}
-      {(current === 'sam' || !sam.ready) && <p className="hint">{sam.status}</p>}
+      {(current === 'sam' || !sam.ready) && (
+        <p className="hint" data-testid="sam-status">
+          {sam.status}
+        </p>
+      )}
       {current === 'sam' && (
         <div className="row">
           <button disabled={!sam.preview} onClick={onSamAccept}>

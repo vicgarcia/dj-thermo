@@ -13,8 +13,9 @@ type Source = 'visual' | 'thermal'
 type Embedding = { key: string; result: SamEmbedResult }
 
 // embeddings by "<shot id>|<source>", for the session (sam's own cache may evict them: predict then
-// returns null and the image is embedded again)
-const embeddings = new Map<string, SamEmbedResult>()
+// returns null and the image is embedded again). promises, so a click during the encode waits for it
+// instead of starting a second, concurrent encoder run
+const embeddings = new Map<string, Promise<SamEmbedResult>>()
 
 const STATUS_POLL_MS = 1000
 const PROGRESS_TICK_MS = 500
@@ -98,7 +99,13 @@ export function useSam(input: Input): SamControl {
       const current = inputRef.current
       const key = `${current.shotId}|${source}`
       const cached = embeddings.get(key)
-      if (cached && !fresh) return { key, result: cached }
+      if (cached && !fresh) {
+        try {
+          return { key, result: await cached }
+        } catch {
+          return null // the encode that is already running reports its own error
+        }
+      }
       const backend = samInfo()?.backend ?? null
       const estimate = backend ? `, ${EMBED_ESTIMATE[backend]}` : ''
       const started = performance.now()
@@ -109,8 +116,10 @@ export function useSam(input: Input): SamControl {
       tick()
       const timer = window.setInterval(tick, PROGRESS_TICK_MS)
       try {
-        const result = await sam.embed(await sourceBitmap(current, source))
-        embeddings.set(key, result)
+        const pending = sourceBitmap(current, source).then((bitmap) => sam.embed(bitmap))
+        embeddings.set(key, pending)
+        pending.catch(() => embeddings.delete(key))
+        const result = await pending
         setStatus(
           `Ready · segmenting the ${source} image (${backendLabel(result.backend)}, ` +
             `encoded in ${(result.ms / 1000).toFixed(1)} s)`,
