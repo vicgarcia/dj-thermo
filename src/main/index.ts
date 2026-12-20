@@ -1,98 +1,94 @@
 // main process: the window, native dialogs and every file read and write. the renderer reaches
 // these only through the ThermoApi bridge in preload (see shared/ipc.ts).
 //
-// owner: workstream D. this is a basic working version (window, dialogs, naive file listing) so the
-// UI can run; D adds pairing, recursive scans, menus, exports and hardening.
+// main opens things on its own from three places, all pushed to the page as IPC.opened: paths on
+// the command line, files dropped on the Dock icon or opened from Finder (macOS 'open-file', which
+// can fire before ready), and Open Recent (also 'open-file'). they queue until the page has loaded.
 
-import { readdir, readFile, stat } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
-import { IPC } from '@shared/ipc.ts'
-import type { ImageEntry, ScanResult } from '@shared/types.ts'
+import { resolve } from 'node:path'
+import { app, BrowserWindow, Menu, session } from 'electron'
+import { IPC, type MenuCommand } from '@shared/ipc.ts'
+import { deliver, registerIpc } from './ipc.ts'
+import { buildMenu } from './menu.ts'
+import { scanPaths } from './scan.ts'
+import { createWindow, isAppUrl } from './window.ts'
 
-const JPEG = /\.jpe?g$/i
+let window: BrowserWindow | null = null
+let loaded = false
+const pending: string[] = []
+let flushTimer: NodeJS.Timeout | undefined
 
-async function entry(path: string): Promise<ImageEntry> {
-  const info = await stat(path)
-  const name = basename(path)
-  const kind = /_T[^/]*\.jpe?g$/i.test(name) ? 'thermal' : null
-  return { path, name, kind, sizeBytes: info.size, mtimeMs: info.mtimeMs }
+// several files dropped on the Dock arrive as one 'open-file' each; gather them into one scan
+function scheduleFlush(): void {
+  if (!loaded || !pending.length) return
+  clearTimeout(flushTimer)
+  flushTimer = setTimeout(flush, 100)
 }
 
-// stub scan: every JPEG is its own thermal-only shot (D replaces this with core/pairing)
-async function naiveScan(paths: string[]): Promise<ScanResult> {
-  const files: string[] = []
-  for (const path of paths) {
-    if ((await stat(path)).isDirectory()) {
-      for (const name of await readdir(path)) if (/_T.*\.jpe?g$/i.test(name)) files.push(join(path, name))
-    } else if (JPEG.test(path)) {
-      files.push(path)
-    }
-  }
-  files.sort()
-  const shots = await Promise.all(
-    files.map(async (path) => ({ id: path, thermal: await entry(path), visual: null })),
-  )
-  return { root: paths.length === 1 ? paths[0] : dirname(paths[0] ?? ''), shots, unpaired: [] }
+async function flush(): Promise<void> {
+  const target = window
+  if (!target || target.isDestroyed()) return
+  const paths = pending.splice(0)
+  if (!paths.length) return
+  const scan = deliver(await scanPaths(paths), paths, target)
+  if (!target.isDestroyed()) target.webContents.send(IPC.opened, scan)
 }
 
-function modelsDir(): string {
-  return app.isPackaged ? join(process.resourcesPath, 'models') : join(app.getAppPath(), 'resources', 'models')
-}
+app.on('open-file', (event, path) => {
+  event.preventDefault()
+  pending.push(path)
+  if (window && !window.isDestroyed()) window.show()
+  scheduleFlush()
+})
 
-function registerIpc(window: BrowserWindow): void {
-  ipcMain.handle(IPC.openImages, async () => {
-    const result = await dialog.showOpenDialog(window, {
-      title: 'Open thermal image (and optional visual)',
-      properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'JPEG', extensions: ['jpg', 'jpeg', 'JPG'] }],
-    })
-    return result.canceled ? null : naiveScan(result.filePaths)
-  })
-  ipcMain.handle(IPC.openFolder, async () => {
-    const result = await dialog.showOpenDialog(window, { title: 'Open folder', properties: ['openDirectory'] })
-    return result.canceled ? null : naiveScan(result.filePaths)
-  })
-  ipcMain.handle(IPC.scanPaths, (_event, paths: string[]) => naiveScan(paths))
-  ipcMain.handle(IPC.readFile, (_event, path: string) => readFile(path))
-  ipcMain.handle(IPC.readModel, (_event, name: string) => readFile(join(modelsDir(), basename(name))))
-}
-
-function createWindow(): BrowserWindow {
-  const window = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 960,
-    minHeight: 600,
-    backgroundColor: '#111111',
-    titleBarStyle: 'hiddenInset',
-    webPreferences: {
-      preload: join(import.meta.dirname, '../preload/index.cjs'),
-      sandbox: true,
-      contextIsolation: true,
-      nodeIntegration: false,
-    },
-  })
-  if (process.env.ELECTRON_RENDERER_URL) window.loadURL(process.env.ELECTRON_RENDERER_URL)
-  else window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
-  return window
-}
-
-// image or folder paths on the command line (dj-thermo <paths...>); flags are skipped
+// image or folder paths on the command line (dj-thermo <paths...>). flags are skipped, and so is
+// the entry script that electron gets in dev and tests
 function argvPaths(): string[] {
   const args = process.argv.slice(app.isPackaged ? 1 : 2)
-  return args.filter((arg) => !arg.startsWith('-') && !arg.endsWith('.js') && arg !== '.')
+  return args
+    .filter((arg) => !arg.startsWith('-') && !arg.endsWith('.js') && arg !== '.')
+    .map((arg) => resolve(arg))
+}
+
+function harden(): void {
+  app.on('web-contents-created', (_event, contents) => {
+    contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    contents.on('will-navigate', (event, url) => {
+      if (!isAppUrl(url)) event.preventDefault()
+    })
+    contents.on('will-redirect', (event, url) => {
+      if (!isAppUrl(url)) event.preventDefault()
+    })
+    contents.on('will-attach-webview', (event) => event.preventDefault())
+  })
+  // the app needs no camera, location, notifications...; clipboard writes stay allowed for
+  // copying values out of the viewer
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) =>
+    callback(permission === 'clipboard-sanitized-write'),
+  )
+}
+
+function send(command: MenuCommand): void {
+  const target = BrowserWindow.getFocusedWindow() ?? window
+  if (target && !target.isDestroyed()) target.webContents.send(IPC.menu, command)
 }
 
 app.whenReady().then(() => {
-  const window = createWindow()
-  registerIpc(window)
-  const paths = argvPaths()
-  if (paths.length) {
-    window.webContents.once('did-finish-load', async () => {
-      window.webContents.send(IPC.opened, await naiveScan(paths))
-    })
-  }
+  harden()
+  registerIpc()
+  Menu.setApplicationMenu(buildMenu(send))
+  pending.push(...argvPaths())
+  window = createWindow()
+  window.webContents.on('did-start-loading', () => {
+    loaded = false
+  })
+  window.webContents.on('did-finish-load', () => {
+    loaded = true
+    scheduleFlush()
+  })
+  window.on('closed', () => {
+    window = null
+  })
 })
 
 app.on('window-all-closed', () => app.quit())
