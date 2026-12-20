@@ -1,4 +1,5 @@
-// file names and the measurement params the temperatures were computed with
+// where the files are and the measurement params the temperatures were computed with. the thermal
+// file's name is in the header, so it isn't repeated here
 
 import type { Shot, ThermalFrame } from '@shared/types.ts'
 import { fmt } from './format.ts'
@@ -9,8 +10,8 @@ export function ImageSection({ shot, frame }: { shot: Shot; frame: ThermalFrame 
   return (
     <Section title="Image">
       <dl className="files">
-        <dt>R-JPEG</dt>
-        <dd title={shot.thermal.path}>{shot.thermal.name}</dd>
+        <dt>Folder</dt>
+        <dd title={shot.thermal.path}>{folder(shot.thermal.path)}</dd>
         <dt>Visual</dt>
         <dd title={shot.visual?.path}>{shot.visual ? shot.visual.name : 'none'}</dd>
       </dl>
@@ -21,4 +22,8 @@ export function ImageSection({ shot, frame }: { shot: Shot; frame: ThermalFrame 
       </p>
     </Section>
   )
+}
+
+function folder(path: string): string {
+  return path.slice(0, path.lastIndexOf('/')) || '/'
 }
