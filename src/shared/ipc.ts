@@ -1,0 +1,61 @@
+// the bridge between the renderer and the main process. preload exposes ThermoApi as
+// window.thermo; main registers one ipcMain.handle per channel. the renderer never touches the
+// file system directly.
+
+import type { ScanResult } from './types.ts'
+
+// app menu items and shortcuts that the renderer acts on
+export type MenuCommand =
+  | 'open-images' // ⌘O
+  | 'open-folder' // ⇧⌘O
+  | 'export' // ⌘E: export the current image, or the grid selection
+  | 'show-grid' // ⌘G: back to the grid from the viewer
+  | 'next' // →
+  | 'prev' // ←
+
+export type ThermoApi = {
+  // file dialog for one thermal image or a thermal + visual pair. a lone DJI _T file is paired with
+  // its _V/_W from the same folder when one exists. null when cancelled
+  openImages(): Promise<ScanResult | null>
+  // folder dialog; scans subfolders too. null when cancelled
+  openFolder(): Promise<ScanResult | null>
+  // files and/or folders, e.g. dropped on the window. folders are scanned like openFolder, loose
+  // files are handled like openImages
+  scanPaths(paths: string[]): Promise<ScanResult>
+  // absolute path of a dropped File (Electron removed File.path; this wraps webUtils)
+  pathForFile(file: File): string
+
+  readFile(path: string): Promise<Uint8Array>
+  // a file from the bundled model folder (resources/models in dev, Resources/models when packaged)
+  readModel(name: string): Promise<Uint8Array>
+
+  // save dialog for one exported image; returns the written path, or null when cancelled
+  saveImage(suggestedName: string, bytes: Uint8Array): Promise<string | null>
+  // folder dialog for a batch export; null when cancelled
+  chooseExportFolder(): Promise<string | null>
+  // writes into a folder returned by chooseExportFolder in this session (anything else is refused).
+  // never overwrites: a taken name gets " (2)", " (3)", ... returns the written path
+  writeExport(folder: string, name: string, bytes: Uint8Array): Promise<string>
+  showInFinder(path: string): Promise<void>
+
+  // returns an unsubscribe function
+  onMenu(callback: (command: MenuCommand) => void): () => void
+  // main opened something on its own: paths on the command line, files dropped on the Dock icon
+  // (macOS open-file). returns an unsubscribe function
+  onOpened(callback: (scan: ScanResult) => void): () => void
+}
+
+// ipc channel names, one per ThermoApi method that crosses the bridge
+export const IPC = {
+  openImages: 'thermo:open-images',
+  openFolder: 'thermo:open-folder',
+  scanPaths: 'thermo:scan-paths',
+  readFile: 'thermo:read-file',
+  readModel: 'thermo:read-model',
+  saveImage: 'thermo:save-image',
+  chooseExportFolder: 'thermo:choose-export-folder',
+  writeExport: 'thermo:write-export',
+  showInFinder: 'thermo:show-in-finder',
+  menu: 'thermo:menu',
+  opened: 'thermo:opened',
+} as const
