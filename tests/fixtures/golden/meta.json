@@ -1,0 +1,83 @@
+{
+  "thermal": "DJI_20260920110418_0005_T_wp06.JPG",
+  "visual": "DJI_20260920110419_0005_V_wp06.JPG",
+  "width": 640,
+  "height": 512,
+  "raw_sha256": "2dd7e2bc7fbdbb4277f1cb0c7d3c0240347dcc1e90bf943301f088cf8a1a810c",
+  "temp_min_c": 22.912506103515625,
+  "temp_max_c": 47.162506103515625,
+  "temp_mean_c": 32.85606384277344,
+  "params": {
+    "reflected_temp_c": 29.1200008392334,
+    "humidity_pct": 50,
+    "emissivity": 0.949999988079071,
+    "distance_m": 5
+  },
+  "exif": {
+    "make": "DJI",
+    "model": "M4T",
+    "date_time_original": "2026:09:20 11:04:18",
+    "picture_size": [
+      1280,
+      1024
+    ],
+    "visual_size": [
+      8064,
+      6048
+    ],
+    "gps_latitude": [
+      27.0,
+      0.0,
+      30.5
+    ],
+    "gps_latitude_ref": "N",
+    "gps_longitude": [
+      81.0,
+      0.0,
+      15.25
+    ],
+    "gps_longitude_ref": "W"
+  },
+  "nominal_scale": 0.46153846153846156,
+  "fit": {
+    "scale": 0.4476923076923077,
+    "dx": -9,
+    "dy": 6,
+    "score": 0.32483768463134766,
+    "scale_ratio": 0.97
+  },
+  "derived": {
+    "size": [
+      1280,
+      1024
+    ],
+    "thermal_segments_sha256": {
+      "APP3": "321114087375c22c40b194ff72bb863aa240383f46d19b6ee2e2746f683e3f8d",
+      "APP4": "41acd037d746596f797cc1eec5da58c89e74ce81dd78ec1bc6e302b0d38812ee",
+      "APP5": "35d89830392e36e5c8d6c267b5823a12e150d440e2334e72296930658446ece8"
+    },
+    "segment_markers": [
+      "E1",
+      "E3",
+      "E3",
+      "E3",
+      "E3",
+      "E3",
+      "E3",
+      "E3",
+      "E3",
+      "E3",
+      "E3",
+      "E3",
+      "E4",
+      "E5",
+      "DB",
+      "DB",
+      "C0",
+      "C4",
+      "C4",
+      "C4",
+      "C4"
+    ]
+  }
+}
