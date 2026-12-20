@@ -1,0 +1,43 @@
+/* base theme; the grid and viewer bring their own component styles */
+:root {
+  color-scheme: dark;
+  --bg: #111111;
+  --panel: #1b1b1b;
+  --line: #2c2c2c;
+  --text: #e6e6e6;
+  --muted: #8a8a8a;
+  --accent: #ff9f1c;
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body, #root, .app { height: 100%; margin: 0; background: var(--bg); color: var(--text); }
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+
+.row { display: flex; gap: 8px; align-items: center; }
+.hint { color: var(--muted); }
+.error { color: #ff5a4f; }
+
+.home {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  -webkit-app-region: drag;
+}
+.home button { -webkit-app-region: no-drag; }
+
+.grid-placeholder, .viewer-placeholder { padding: 48px 24px 24px; }
+.viewer-placeholder canvas { max-width: 100%; image-rendering: pixelated; margin-top: 12px; }
