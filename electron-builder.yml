@@ -1,0 +1,19 @@
+appId: dev.vicgarcia.dj-thermo
+productName: dj-thermo
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+# the SAM model ships outside the asar so it can be read by path
+extraResources:
+  - from: resources/models
+    to: models
+mac:
+  target:
+    - target: dmg
+      arch: arm64
+  category: public.app-category.photography
+  # unsigned for now; signing and notarizing come when the app is shared
+  identity: null

@@ -1,0 +1,15 @@
+# node
+node_modules/
+out/
+dist/
+
+# SAM model files are fetched by scripts/fetch-model, not committed
+resources/models/*
+!resources/models/.gitkeep
+
+# test output
+test-results/
+playwright-report/
+
+# junk
+.DS_Store
