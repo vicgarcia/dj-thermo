@@ -20,7 +20,8 @@
   display: grid;
   grid-template-columns: 1fr 360px;
   gap: 16px;
-  padding: 16px;
+  /* the title bar above already leaves room */
+  padding: 4px 16px 16px;
 }
 
 /* ---- stage ---- */
