@@ -32,6 +32,7 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 - `npm test` — Vitest unit tests (`src/**/*.test.ts`)
 - `npm run e2e` — build, then Playwright against the built app
 - `npm run lint && npm run typecheck` — oxlint + tsc for both the node and web configs
+- `npm run fetch-model` — download the SAM ONNX files into `resources/models/` (pinned, sha256-checked; needed before `dist` and the sam e2e)
 - `npm run dist` — unsigned arm64 dmg in `dist/`
 - `uv run scripts/goldens.py ../dji-thermal` — regenerate goldens (needs exiftool; rarely needed)
 
@@ -50,8 +51,11 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
   dialog in this session; `writeExport` writes only into folders chosen this session, never
   overwriting. Every ipc handler checks that the call comes from the app's own page.
 - **Nothing is saved but exports.** Settings, masks and probes live in memory; no sidecar files.
-- **SAM 2.1 hiera-small** runs in `sam.worker` on onnxruntime-web (WebGPU, WASM fallback). The
-  page loads the model bytes through `readModel` (workers have no ipc) and passes them in.
+- **SAM 2.1 hiera-small** (`onnx-community/sam2.1-hiera-small-ONNX`, fp32, ~184 MB) runs in
+  `sam.worker` on onnxruntime-web: WebGPU (~0.3 s embed, ~40 ms per click), single-thread WASM
+  fallback (~12 s embed). The page loads the model bytes through `readModel` (workers have no ipc)
+  and transfers them in; the app warms it up when the viewer first opens. Pre/post-processing
+  (stretch to 1024², ImageNet mean/std, bilinear mask upsample) is in `sam/model.ts`.
 - **Workers:** `rpc.ts` `expose()`/`wrap()`. Nothing is transferred unless wrapped in
   `transfer(value, list)`. Don't transfer a buffer the caller still uses (e.g. the viewer's temps).
 
@@ -76,6 +80,12 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
   so use `import.meta.dirname`, not `__dirname`.
 - Pairing ignores the extension and prefers V, then W, then Z, then the smallest time gap; each
   visual is used once. Two loose files are always paired, whatever their names.
+- The SAM decoder export always returns 3 candidates; predict keeps the highest-scoring one for every
+  prompt. Its mask-input path is missing (not needed for points and boxes).
+- Threaded WASM would need cross-origin isolation (a custom protocol with COOP/COEP), so ORT runs
+  with `numThreads = 1`; it only affects the fallback.
+- The sam e2e drives the built `sam.worker-*.js` asset directly; `sam/client.ts` is only exercised
+  in dev and by the viewer.
 - e2e runs add entries to the real macOS recent-documents list (under "Electron" when unpackaged).
 - `tests/fixtures` images carry real GPS. Fine locally; strip or replace them before publishing the repo.
 
