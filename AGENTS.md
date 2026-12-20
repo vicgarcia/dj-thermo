@@ -28,7 +28,7 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 
 ## Commands
 
-- `npm run dev` — app with hot reload
+- `npm run dev` — app with hot reload; main or preload edits rebuild and restart the app (`--watch`)
 - `npm test` — Vitest unit tests (`src/**/*.test.ts`)
 - `npm run e2e` — build, then Playwright against the built app
 - `npm run lint && npm run typecheck` — oxlint + tsc for both the node and web configs
