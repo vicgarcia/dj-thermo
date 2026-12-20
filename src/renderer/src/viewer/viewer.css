@@ -72,6 +72,8 @@
   gap: 14px;
   overflow-y: auto;
   min-height: 0;
+  /* still scrolls with the wheel or trackpad; a scrollbar would sit over the panels */
+  scrollbar-width: none;
 }
 .viewer-panel .panel {
   background: var(--panel);
