@@ -81,7 +81,7 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
   so use `import.meta.dirname`, not `__dirname`.
 - Pairing ignores the extension and prefers V, then W, then Z, then the smallest time gap; each
   visual is used once. Two loose files are always paired, whatever their names. A thermal opened
-  on its own is not paired: it opens thermal only, and the Image panel's Load… button picks its
+  on its own is not paired: it opens thermal only, and the Image panel's "Load image" link picks its
   visual (`openVisual`, which preselects the partner pairing would choose). A lone visual still
   brings its thermal.
 - Alignment is sensitive to how the visual is downscaled: use core's lanczos `resampleBox` with

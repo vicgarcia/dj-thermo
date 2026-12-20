@@ -29,9 +29,16 @@ export function ImageSection({ shot, frame }: { shot: Shot; frame: ThermalFrame 
         <dt>Thermal</dt>
         <dd title={shot.thermal.path}>{shot.thermal.name}</dd>
         <dt>Visual</dt>
-        <dd className="with-action">
-          <span title={shot.visual?.path}>{shot.visual ? shot.visual.name : 'none'}</span>
-          <button onClick={loadVisual}>{shot.visual ? 'Change…' : 'Load…'}</button>
+        <dd>
+          {/* the name itself opens the file dialog: "Load image" until one is picked, then the
+              file's name, which picks a different one */}
+          <button
+            className={shot.visual ? 'link' : 'link placeholder'}
+            title={shot.visual ? `${shot.visual.path}\nClick to choose a different visual image` : undefined}
+            onClick={loadVisual}
+          >
+            {shot.visual ? shot.visual.name : 'Load image'}
+          </button>
         </dd>
       </dl>
       {error && <p className="error">{error}</p>}

@@ -133,9 +133,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.viewer-panel .files dd.with-action { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.viewer-panel .files dd.with-action span { overflow: hidden; text-overflow: ellipsis; }
-.viewer-panel .files dd.with-action button { flex: none; padding: 1px 8px; font: 11px -apple-system, BlinkMacSystemFont, sans-serif; }
+/* a file name that opens a file dialog: underlined while it is the "Load image" placeholder */
+.viewer-panel .files button.link {
+  max-width: 100%; padding: 0; border: none; background: none; font: inherit; color: inherit;
+  overflow: hidden; text-overflow: ellipsis; text-align: left; cursor: pointer;
+}
+.viewer-panel .files button.link:hover { color: var(--accent); }
+.viewer-panel .files button.placeholder { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.viewer-panel .files button.placeholder:hover { color: var(--accent); }
 .viewer-panel .files + .error { margin: 6px 0 0; font-size: 11px; }
 
 .viewer-panel .histogram { width: 100%; height: 110px; display: block; cursor: ew-resize; touch-action: none; }

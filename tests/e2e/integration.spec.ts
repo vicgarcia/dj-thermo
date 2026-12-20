@@ -33,7 +33,7 @@ test('loads the visual, aligns and exports an overlay R-JPEG that keeps the temp
   const image = page.locator('section[data-section="Image"]')
   await expect(image.locator('.files dt')).toHaveText(['Thermal', 'Visual'])
   await expect(image.locator('.files dd').first()).toHaveText('DJI_20260920110418_0005_T_wp06.JPG')
-  await expect(image.locator('.with-action span')).toHaveText('none')
+  await expect(image.getByRole('button', { name: 'Load image' })).toBeVisible()
   await expect(page.locator('section[data-section="Underlay"]')).toHaveCount(0)
 
   // the dialog opens on the likely partner; the stub records that and picks it
@@ -45,8 +45,8 @@ test('loads the visual, aligns and exports an overlay R-JPEG that keeps the temp
       return { canceled: false, filePaths: [path] }
     }) as never
   }, VISUAL)
-  await image.getByRole('button', { name: 'Load…' }).click()
-  await expect(image.locator('.with-action span')).toHaveText('DJI_20260920110419_0005_V_wp06.JPG')
+  await image.getByRole('button', { name: 'Load image' }).click()
+  await expect(image.locator('.files dd').nth(1)).toHaveText('DJI_20260920110419_0005_V_wp06.JPG')
   const options = await app.evaluate(() => (globalThis as unknown as { visualDialogCalls: { defaultPath: string }[] }).visualDialogCalls)
   expect(options[0].defaultPath).toBe(VISUAL)
 

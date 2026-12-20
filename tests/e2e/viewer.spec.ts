@@ -53,7 +53,7 @@ test('shows the shot with every panel', async () => {
   }
   // opened as a pair, so the underlay panel shows
   await expect(page.locator('section[data-section="Underlay"]')).toBeVisible()
-  await expect(page.locator('.files .with-action span')).toHaveText('DJI_20260920110419_0005_V_wp06.JPG')
+  await expect(page.locator('section[data-section="Image"] .files dd').nth(1)).toHaveText('DJI_20260920110419_0005_V_wp06.JPG')
   await expect(page.locator('section[data-section="Underlay"] .hint')).not.toHaveText('Aligning the visual frame…', {
     timeout: 30_000,
   })
