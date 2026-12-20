@@ -47,7 +47,9 @@ export function deliver(
 function modelsDir(): string {
   return app.isPackaged
     ? join(process.resourcesPath, 'models')
-    : join(app.getAppPath(), 'resources', 'models')
+    : // the main bundle is out/main/index.js; getAppPath() is out/main when launched as
+      // `electron out/main/index.js`, so resolve from the bundle instead
+      join(import.meta.dirname, '..', '..', 'resources', 'models')
 }
 
 async function open(window: BrowserWindow | null, options: OpenDialogOptions): Promise<string[]> {
