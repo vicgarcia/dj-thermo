@@ -2,7 +2,7 @@
 // line and drives the panels, a mask, a probe and the hover readout. screenshots land in
 // test-results/ for judging the layout against the old web viewer
 
-import { copyFileSync, mkdtempSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
@@ -135,13 +135,33 @@ test('a point probe lists its temperature', async () => {
   await page.screenshot({ path: join(SHOTS, 'viewer-probes.png') })
 })
 
-test('SAM degrades to a disabled tool with its status', async () => {
+test('SAM segments a clicked object into the active mask, or shows why it cannot', async () => {
+  test.setTimeout(120_000)
   const button = page.getByRole('button', { name: 'SAM', exact: true })
-  const status = await page.evaluate(async () => {
-    // the real client may become ready; only check the stub's degraded state
-    return document.querySelector('section[data-section="Masks"] .hint')?.textContent ?? ''
+  // the model loads in the background once the viewer opens (needs resources/models)
+  const status = page.getByTestId('sam-status')
+  await expect
+    .poll(async () => ((await button.isEnabled()) ? 'ready' : await status.textContent()), { timeout: 60_000 })
+    .toMatch(/^(ready|SAM unavailable)/)
+  if (await button.isDisabled()) {
+    await expect(button).toBeDisabled()
+    return
+  }
+  await button.click()
+  const box = (await page.getByTestId('frame').boundingBox())!
+  // a spot on the warm roof
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.15)
+  await expect(status).toContainText('Score', {
+    timeout: 60_000,
   })
-  if (status.startsWith('SAM unavailable')) await expect(button).toBeDisabled()
+  // the pending mask is painted on the next frame
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await page.screenshot({ path: join(SHOTS, 'viewer-sam.png') })
+  const before = await page.locator('li.mask.active .hint').textContent()
+  await page.keyboard.press('Enter')
+  // accepted into the active mask: its pixel count grows
+  await expect(page.locator('li.mask.active .hint')).not.toHaveText(before!)
+  await page.keyboard.press('Escape')
 })
 
 test('a thermal image alone hides the underlay tools', async () => {
@@ -157,4 +177,29 @@ test('a thermal image alone hides the underlay tools', async () => {
   await expect(window.getByLabel('Out of band').locator('option[value=clear]')).toHaveCount(0)
   await window.screenshot({ path: join(SHOTS, 'viewer-thermal-only.png') })
   await single.close()
+})
+
+test('steps through a folder and keeps each shot\'s probes for the session', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dj-thermo-viewer-'))
+  symlinkSync(THERMAL, join(dir, 'DJI_20260920110418_0005_T_wp06.JPG'))
+  symlinkSync(THERMAL, join(dir, 'DJI_20260920110430_0006_T_wp06.JPG'))
+  const folder = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), dir] })
+  const window = await folder.firstWindow()
+  await window.locator('.thumb').first().dblclick()
+  await expect(window.locator('.viewer-position')).toHaveText('1 / 2')
+  await expect(window.locator('.viewer-back')).toBeVisible()
+  await window.getByRole('button', { name: 'Point', exact: true }).click()
+  const box = (await window.getByTestId('frame').boundingBox())!
+  await window.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(window.locator('li[data-probe="P1"]')).toBeVisible()
+  await window.keyboard.press('Escape') // drops the tool
+  await window.keyboard.press('ArrowRight')
+  await expect(window.locator('.viewer-position')).toHaveText('2 / 2')
+  await expect(window.locator('li[data-probe="P1"]')).toHaveCount(0)
+  await window.keyboard.press('ArrowLeft')
+  await expect(window.locator('.viewer-position')).toHaveText('1 / 2')
+  await expect(window.locator('li[data-probe="P1"]')).toBeVisible()
+  await window.keyboard.press('Escape') // no tool: back to the grid
+  await expect(window.locator('.viewer')).toHaveCount(0)
+  await folder.close()
 })
