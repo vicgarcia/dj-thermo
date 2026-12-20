@@ -13,7 +13,7 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 | `src/shared/types.ts` | contracts every part builds against: frames, shots, render settings, SAM |
 | `src/shared/ipc.ts` | `ThermoApi` (exposed as `window.thermo`) and the ipc channel names |
 | `src/core/` | pure TS, no DOM or Electron: `rjpeg` (temps, params, derived R-JPEG), `exif`, `pairing` (DJI names → shots), `align` (visual fit), `render` (temps → RGBA), `palettes.json` |
-| `src/main/` | main process: window, dialogs, folder scans, file reads/writes, menus |
+| `src/main/` | main process: `index` (lifecycle, open-file queue), `window`, `ipc` (handlers), `scan`, `exports`, `access` (session allowlists), `validate`, `menu` |
 | `src/preload/` | the `window.thermo` bridge; one ipc call per method |
 | `src/renderer/src/state.tsx` | app state (screens, scan, selection, per-shot settings), in memory |
 | `src/renderer/src/grid/` | home screen and the folder grid |
@@ -46,6 +46,9 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
   into the viewer. Folder, file dialog, window drop and command-line paths all produce a `ScanResult`.
 - **The visual frame is optional everywhere.** Thermal-only shots get every tool; underlay
   controls hide, and SAM segments a grayscale render of the temperatures.
+- **The renderer can't read arbitrary paths.** `readFile` serves only files returned by a scan or
+  dialog in this session; `writeExport` writes only into folders chosen this session, never
+  overwriting. Every ipc handler checks that the call comes from the app's own page.
 - **Nothing is saved but exports.** Settings, masks and probes live in memory; no sidecar files.
 - **SAM 2.1 hiera-small** runs in `sam.worker` on onnxruntime-web (WebGPU, WASM fallback). The
   page loads the model bytes through `readModel` (workers have no ipc) and passes them in.
@@ -71,6 +74,9 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
 - The M4T thermal R-JPEG's visible picture is 1280x1024 (2x the data); derived R-JPEGs keep that size.
 - The sandboxed preload must be one CommonJS file (`out/preload/index.cjs`); the main process is ESM,
   so use `import.meta.dirname`, not `__dirname`.
+- Pairing ignores the extension and prefers V, then W, then Z, then the smallest time gap; each
+  visual is used once. Two loose files are always paired, whatever their names.
+- e2e runs add entries to the real macOS recent-documents list (under "Electron" when unpackaged).
 - `tests/fixtures` images carry real GPS. Fine locally; strip or replace them before publishing the repo.
 
 ## Out of scope (for now)
