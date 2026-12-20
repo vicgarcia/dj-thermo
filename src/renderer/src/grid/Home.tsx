@@ -1,5 +1,5 @@
 // nothing open: open an image (or pair), open a folder, or drop either on the window. App handles
-// the drop itself; this screen only lights up while something is dragged over it.
+// the drop itself; this screen only glows while something is dragged over it.
 
 import { useState } from 'react'
 import { useStore } from '../state.tsx'
@@ -73,12 +73,6 @@ export function Home() {
           </button>
         </div>
 
-        <div className="home-drop">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14" />
-          </svg>
-          {dragging ? 'Drop to open' : 'or drop images or a folder anywhere on this window'}
-        </div>
         {error && <p className="error">{error}</p>}
       </div>
     </main>

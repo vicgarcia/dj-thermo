@@ -38,13 +38,6 @@
 .home-action b { font-weight: 600; }
 .home-action small { color: var(--muted); font-size: 11px; }
 .home-action kbd { font: 11px ui-monospace, Menlo, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
-.home-drop {
-  margin-top: 16px; width: 100%; padding: 18px; border: 1.5px dashed var(--line); border-radius: 8px;
-  color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 8px;
-  transition: border-color 0.15s, color 0.15s;
-}
-.home-drop svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.home.dragging .home-drop { border-color: var(--accent); color: var(--accent); }
 .home .error { margin-top: 12px; }
 
 /* ---- grid screen ---- */
