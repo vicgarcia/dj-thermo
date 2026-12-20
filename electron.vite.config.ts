@@ -18,5 +18,7 @@ export default defineConfig({
     resolve: { alias },
     plugins: [react()],
     worker: { format: 'es' },
+    // pre-bundle ORT so the first sam worker load in dev doesn't trigger a page reload
+    optimizeDeps: { include: ['onnxruntime-web/webgpu'] },
   },
 })
