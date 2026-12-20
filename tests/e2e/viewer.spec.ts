@@ -2,7 +2,7 @@
 // line and drives the panels, a mask, a probe and the hover readout. screenshots land in
 // test-results/ for judging the layout against the old web viewer
 
-import { copyFileSync, mkdtempSync, symlinkSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
@@ -162,6 +162,25 @@ test('SAM segments a clicked object into the active mask, or shows why it cannot
   // accepted into the active mask: its pixel count grows
   await expect(page.locator('li.mask.active .hint')).not.toHaveText(before!)
   await page.keyboard.press('Escape')
+})
+
+test('saves a PNG and an R-JPEG of the view', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'dj-thermo-viewer-export-'))
+  // the save dialog answers with a path in the temp folder
+  const stub = (path: string) =>
+    app.evaluate(({ dialog }, target) => {
+      dialog.showSaveDialog = (async () => ({ canceled: false, filePath: target })) as never
+    }, path)
+  await stub(join(out, 'view.png'))
+  await page.getByRole('button', { name: 'Save PNG' }).click()
+  await expect(page.locator('section[data-section="Export"] [role=status]')).toContainText('Saved')
+  const png = readFileSync(join(out, 'view.png'))
+  expect(png.subarray(1, 4).toString()).toBe('PNG')
+  await stub(join(out, 'view.JPG'))
+  await page.getByRole('button', { name: 'Save R-JPEG' }).click()
+  await expect(page.locator('section[data-section="Export"] [role=status]')).toContainText('view.JPG')
+  const jpeg = readFileSync(join(out, 'view.JPG'))
+  expect([jpeg[0], jpeg[1]]).toEqual([0xff, 0xd8])
 })
 
 test('a thermal image alone hides the underlay tools', async () => {
