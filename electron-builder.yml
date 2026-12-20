@@ -1,5 +1,5 @@
 appId: dev.vicgarcia.dj-thermo
-productName: dj-thermo
+productName: dj thermo
 directories:
   buildResources: build
   output: dist

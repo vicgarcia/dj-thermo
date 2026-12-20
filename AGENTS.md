@@ -34,6 +34,7 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 - `npm run lint && npm run typecheck` — oxlint + tsc for both the node and web configs
 - `npm run fetch-model` — download the SAM ONNX files into `resources/models/` (pinned, sha256-checked; needed before `dist` and the sam e2e)
 - `npm run dist` — unsigned arm64 dmg in `dist/`
+- `npm install` also runs `scripts/dev-app-name.mjs`, which renames the dev `Electron.app` so the menu bar reads "dj thermo"
 - `uv run scripts/goldens.py ../dji-thermal` — regenerate goldens (needs exiftool; rarely needed)
 
 Run after every change: `npm run lint && npm run typecheck && npm test`

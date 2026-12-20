@@ -1,5 +1,6 @@
 {
   "name": "dj-thermo",
+  "productName": "dj thermo",
   "version": "0.1.0",
   "description": "Desktop viewer for DJI radiometric thermal images: folders, grids, thresholds, masks and exports.",
   "private": true,
@@ -14,7 +15,8 @@
     "test": "vitest run",
     "dist": "electron-vite build && electron-builder --mac --arm64",
     "e2e": "electron-vite build && playwright test",
-    "fetch-model": "node scripts/fetch-model.mjs"
+    "fetch-model": "node scripts/fetch-model.mjs",
+    "postinstall": "node scripts/dev-app-name.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
