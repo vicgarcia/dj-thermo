@@ -66,6 +66,28 @@ test('a lone visual opens with its thermal partner', async () => {
   expect(scan.shots.map((shot) => [shot.thermal.name, shot.visual?.name])).toEqual([[T, V]])
 })
 
+test('macOS open-file events are gathered into one opened scan', async () => {
+  await page.evaluate(() => {
+    const opened: unknown[] = []
+    Object.assign(window, { opened })
+    window.thermo.onOpened((scan) => opened.push(scan))
+  })
+  // what Finder does for two files dropped on the Dock icon: one event per file
+  await app.evaluate(
+    ({ app }, paths) => {
+      for (const path of paths) app.emit('open-file', { preventDefault: () => {} }, path)
+    },
+    [join(FIXTURES, T), join(FIXTURES, V)],
+  )
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { opened: unknown[] }).opened.length))
+    .toBe(1)
+  const shots = await page.evaluate(
+    () => (window as unknown as { opened: { shots: { visual: { name: string } }[] }[] }).opened[0].shots,
+  )
+  expect(shots.map((shot) => shot.visual.name)).toEqual([V])
+})
+
 test('readFile serves only scanned files', async () => {
   const size = await page.evaluate(
     async (path) => (await window.thermo.readFile(path)).byteLength,
