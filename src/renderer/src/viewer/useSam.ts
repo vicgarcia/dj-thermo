@@ -3,8 +3,8 @@
 // predicts a mask per click or box. ports samEnsure / samPredict from the old masks.js
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { SamBox, SamEmbedResult, SamPoint, ThermalFrame } from '@shared/types.ts'
-import { sam } from '../sam/client.ts'
+import type { SamBackend, SamBox, SamEmbedResult, SamPoint, ThermalFrame } from '@shared/types.ts'
+import { sam, samInfo } from '../sam/client.ts'
 import { resampleMask, thermalGrayRgba } from './masks.ts'
 
 export type SamPrompt = { points: SamPoint[]; box: SamBox | null } // grid px
@@ -16,7 +16,14 @@ type Embedding = { key: string; result: SamEmbedResult }
 // returns null and the image is embedded again)
 const embeddings = new Map<string, SamEmbedResult>()
 
-const STATUS_POLL_MS = 2000
+const STATUS_POLL_MS = 1000
+const PROGRESS_TICK_MS = 500
+// rough encoder times, so a slow cpu embed doesn't look stuck
+const EMBED_ESTIMATE: Record<SamBackend, string> = { webgpu: 'under a second', wasm: 'about 12 s' }
+
+function backendLabel(backend: SamBackend | null): string {
+  return backend === 'webgpu' ? 'WebGPU' : backend === 'wasm' ? 'CPU (slow)' : 'unknown backend'
+}
 const EMPTY_PROMPT: SamPrompt = { points: [], box: null }
 
 export type SamControl = {
@@ -69,7 +76,10 @@ export function useSam(input: Input): SamControl {
       const result = await sam.status().catch((err: Error) => ({ ready: false, backend: null, error: err.message }))
       if (cancelled) return
       setReady(result.ready)
-      if (result.ready) setStatus(`Ready (${result.backend})`)
+      if (result.ready) {
+        const info = samInfo()
+        setStatus(`Ready · ${backendLabel(result.backend)}${info?.webgpuError ? ' (no WebGPU)' : ''}`)
+      }
       else if (result.error) setStatus(`SAM unavailable: ${result.error}`)
       else {
         setStatus('Loading the Segment Anything model…')
@@ -89,15 +99,28 @@ export function useSam(input: Input): SamControl {
       const key = `${current.shotId}|${source}`
       const cached = embeddings.get(key)
       if (cached && !fresh) return { key, result: cached }
-      setStatus(`Encoding the ${source} image…`)
+      const backend = samInfo()?.backend ?? null
+      const estimate = backend ? `, ${EMBED_ESTIMATE[backend]}` : ''
+      const started = performance.now()
+      const tick = () => {
+        const seconds = ((performance.now() - started) / 1000).toFixed(1)
+        setStatus(`Encoding the ${source} image… ${seconds} s (${backendLabel(backend)}${estimate})`)
+      }
+      tick()
+      const timer = window.setInterval(tick, PROGRESS_TICK_MS)
       try {
         const result = await sam.embed(await sourceBitmap(current, source))
         embeddings.set(key, result)
-        setStatus(`Ready · segmenting the ${source} image (${result.backend}, ${Math.round(result.ms)} ms)`)
+        setStatus(
+          `Ready · segmenting the ${source} image (${backendLabel(result.backend)}, ` +
+            `encoded in ${(result.ms / 1000).toFixed(1)} s)`,
+        )
         return { key, result }
       } catch (err) {
         setStatus(`SAM unavailable: ${(err as Error).message}`)
         return null
+      } finally {
+        clearInterval(timer)
       }
     },
     [source],

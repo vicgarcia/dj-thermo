@@ -2,7 +2,7 @@
 // any of them fixes the band in °C; "full range" goes back to each image's own (auto) range
 
 import type { Band, RenderSettings } from '@shared/types.ts'
-import type { SelectionStats } from '@core/render.ts'
+import type { ResolvedBand, SelectionStats } from '@core/render.ts'
 import { BandInput } from './BandInput.tsx'
 import { fmt } from './format.ts'
 import { Histogram } from './Histogram.tsx'
@@ -13,7 +13,7 @@ const SLIDER_STEP_C = 0.05
 type Props = {
   settings: RenderSettings
   stats: SelectionStats
-  band: { lo: number; hi: number }
+  band: ResolvedBand
   onBand: (band: Band) => void
 }
 
@@ -55,7 +55,7 @@ export function ThresholdsSection({ settings, stats, band, onBand }: Props) {
         onChange={(event) => setRange(band.lo, Number(event.target.value))}
       />
       <div className="band-mode">
-        <span className="hint">{settings.band.kind === 'auto' ? 'Full range (auto)' : 'Fixed band'}</span>
+        <span className="hint">{settings.band.kind === 'auto' ? 'Full range (auto)' : band.empty ? 'Fixed band (no pixels in it)' : 'Fixed band'}</span>
         <button disabled={settings.band.kind === 'auto'} onClick={() => onBand({ kind: 'auto' })}>
           Reset to full range
         </button>

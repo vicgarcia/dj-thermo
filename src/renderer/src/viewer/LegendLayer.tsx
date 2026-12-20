@@ -2,19 +2,18 @@
 
 import { useRef } from 'react'
 import type { RenderSettings } from '@shared/types.ts'
-import { colorbar, type SelectionStats } from '@core/render.ts'
-import { LEGEND_SAMPLES, paintLegend } from './colors.ts'
+import type { SelectionStats } from '@core/render.ts'
+import { paintLegend } from '../export/compose.ts'
 import { useFrameEffect } from './useFrameEffect.ts'
 
 type Props = {
   settings: RenderSettings
   stats: SelectionStats
-  band: { lo: number; hi: number }
   width: number // css px
   height: number
 }
 
-export function LegendLayer({ settings, stats, band, width, height }: Props) {
+export function LegendLayer({ settings, stats, width, height }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
   useFrameEffect(() => {
@@ -26,9 +25,8 @@ export function LegendLayer({ settings, stats, band, width, height }: Props) {
     const context = element.getContext('2d')!
     context.clearRect(0, 0, element.width, element.height)
     if (!settings.legend || !width) return
-    const bar = colorbar(settings, stats, LEGEND_SAMPLES)
-    paintLegend(context, bar, band, element.width, element.height, dpr, settings.mode === 'iso')
-  }, [settings, stats, band.lo, band.hi, width, height])
+    paintLegend(context, element.width, element.height, dpr, settings, stats)
+  }, [settings, stats, width, height])
 
   return <canvas ref={canvas} className="layer legend" />
 }

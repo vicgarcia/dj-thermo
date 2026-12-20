@@ -2,6 +2,8 @@
 // line and drives the panels, a mask, a probe and the hover readout. screenshots land in
 // test-results/ for judging the layout against the old web viewer
 
+import { copyFileSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
 
@@ -47,9 +49,12 @@ test('shows the shot with every panel', async () => {
   for (const title of ['Image', 'Mode', 'Thresholds', 'Render', 'Masks', 'Probes', 'Export']) {
     await expect(page.locator(`section[data-section="${title}"]`)).toBeVisible()
   }
-  // no visual frame: no underlay panel, and the params line says so
-  await expect(page.locator('section[data-section="Underlay"]')).toHaveCount(0)
-  await expect(page.locator('.params')).toContainText('thermal only')
+  // main pairs the fixture with its _V frame, so the underlay panel shows
+  await expect(page.locator('section[data-section="Underlay"]')).toBeVisible()
+  await expect(page.locator('.files dd').nth(1)).toHaveText('DJI_20260920110419_0005_V_wp06.JPG')
+  await expect(page.locator('section[data-section="Underlay"] .hint')).not.toHaveText('Aligning the visual frame…', {
+    timeout: 30_000,
+  })
   // a single shot has no grid to go back to
   await expect(page.locator('.viewer-back')).toHaveCount(0)
   await expect.poll(thermalSum).toBeGreaterThan(0)
@@ -77,7 +82,7 @@ test('the threshold sliders fix the band and reset goes back to full range', asy
   const before = await thermalSum()
   await page.getByRole('spinbutton', { name: 'Upper' }).fill(String(max - 5))
   await page.getByRole('spinbutton', { name: 'Upper' }).press('Enter')
-  await expect(page.locator('.band-mode .hint')).toHaveText('Fixed band')
+  await expect(page.locator('.band-mode .hint')).toContainText('Fixed band')
   await expect.poll(thermalSum).not.toBe(before)
   await page.getByRole('button', { name: 'Reset to full range' }).click()
   await expect(page.locator('.band-mode .hint')).toHaveText('Full range (auto)')
@@ -137,4 +142,19 @@ test('SAM degrades to a disabled tool with its status', async () => {
     return document.querySelector('section[data-section="Masks"] .hint')?.textContent ?? ''
   })
   if (status.startsWith('SAM unavailable')) await expect(button).toBeDisabled()
+})
+
+test('a thermal image alone hides the underlay tools', async () => {
+  // a folder with only the thermal frame, so nothing pairs with it
+  const dir = mkdtempSync(join(tmpdir(), 'dj-thermo-viewer-'))
+  const lone = join(dir, 'DJI_20260920110418_0005_T_wp06.JPG')
+  copyFileSync(THERMAL, lone)
+  const single = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), lone] })
+  const window = await single.firstWindow()
+  await expect(window.locator('.viewer-title')).toBeVisible()
+  await expect(window.locator('section[data-section="Underlay"]')).toHaveCount(0)
+  await expect(window.locator('.params')).toContainText('thermal only')
+  await expect(window.getByLabel('Out of band').locator('option[value=clear]')).toHaveCount(0)
+  await window.screenshot({ path: join(SHOTS, 'viewer-thermal-only.png') })
+  await single.close()
 })

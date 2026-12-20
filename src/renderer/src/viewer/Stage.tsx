@@ -27,7 +27,6 @@ type Props = {
   settings: RenderSettings
   selection: Selection
   stats: SelectionStats
-  band: { lo: number; hi: number }
   underlay: ImageBitmap | null // null when not shown
   masks: MaskSet
   showMasks: boolean
@@ -257,7 +256,7 @@ export function Stage(props: Props) {
           width={size.width}
           height={size.height}
         />
-        <LegendLayer settings={props.settings} stats={props.stats} band={props.band} width={size.width} height={size.height} />
+        <LegendLayer settings={props.settings} stats={props.stats} width={size.width} height={size.height} />
       </div>
       <div className="readout" data-testid="readout" ref={readout} />
     </div>

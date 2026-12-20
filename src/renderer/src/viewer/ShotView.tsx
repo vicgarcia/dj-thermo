@@ -147,7 +147,6 @@ export function ShotView({ shot, frame }: { shot: Shot; frame: ThermalFrame }) {
         settings={effective}
         selection={selection}
         stats={stats}
-        band={band}
         underlay={underlayShown ? underlay.bitmap : null}
         masks={masks}
         showMasks={ui.showMasks}

@@ -3,12 +3,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RenderSettings } from '@shared/types.ts'
-import { histogram, type SelectionStats } from '@core/render.ts'
-import { colorFn } from './colors.ts'
+import { HIST_BINS, histogram, histogramColors, type SelectionStats } from '@core/render.ts'
 import { useFrameEffect } from './useFrameEffect.ts'
 
-const HIST_BINS = 256
-const NO_COLOR: [number, number, number] = [70, 70, 70] // transparent out-of-band bins
 const MARKER = '#ff9f1c'
 
 type Props = {
@@ -42,8 +39,7 @@ export function Histogram({ settings, stats, band, onDrag }: Props) {
     const context = element.getContext('2d')!
     const w = element.width
     const h = element.height
-    const color = colorFn(settings, stats, band)
-    const binC = (stats.max - stats.min) / HIST_BINS
+    const colors = histogramColors(settings, stats, HIST_BINS)
     // sqrt scale keeps the tails visible
     let peak = 0
     for (const count of bins) if (count > peak) peak = count
@@ -51,7 +47,7 @@ export function Histogram({ settings, stats, band, onDrag }: Props) {
     const barWidth = w / HIST_BINS
     context.clearRect(0, 0, w, h)
     for (let i = 0; i < HIST_BINS; i++) {
-      const [r, g, b] = color(stats.min + (i + 0.5) * binC, Math.round((i / (HIST_BINS - 1)) * 255)) ?? NO_COLOR
+      const [r, g, b] = colors.subarray(i * 3, i * 3 + 3)
       const barHeight = (Math.sqrt(bins[i]) / peak) * (h - 2)
       context.fillStyle = `rgb(${r},${g},${b})`
       context.fillRect(i * barWidth, h - barHeight, Math.ceil(barWidth), barHeight)
