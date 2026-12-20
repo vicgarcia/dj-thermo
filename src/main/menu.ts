@@ -7,7 +7,8 @@
 import { app, Menu, type MenuItemConstructorOptions } from 'electron'
 import type { MenuCommand } from '@shared/ipc.ts'
 
-export function buildMenu(send: (command: MenuCommand) => void): Menu {
+// New Window is handled in main: it opens another window at the landing page
+export function buildMenu(send: (command: MenuCommand) => void, newWindow: () => void): Menu {
   const item = (label: string, accelerator: string, command: MenuCommand) =>
     ({ label, accelerator, click: () => send(command) }) satisfies MenuItemConstructorOptions
   const dev = !app.isPackaged
@@ -27,6 +28,7 @@ export function buildMenu(send: (command: MenuCommand) => void): Menu {
         { type: 'separator' },
         item('Export…', 'CmdOrCtrl+E', 'export'),
         { type: 'separator' },
+        { label: 'New Window', accelerator: 'CmdOrCtrl+N', click: newWindow },
         { role: 'close' },
       ],
     },

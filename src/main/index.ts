@@ -4,6 +4,7 @@
 // main opens things on its own from three places, all pushed to the page as IPC.opened: paths on
 // the command line, files dropped on the Dock icon or opened from Finder (macOS 'open-file', which
 // can fire before ready), and Open Recent (also 'open-file'). they queue until the page has loaded.
+// with several windows open (File ▸ New Window) they go to the one focused last.
 
 import { resolve } from 'node:path'
 import { app, BrowserWindow, Menu, session } from 'electron'
@@ -13,14 +14,15 @@ import { buildMenu } from './menu.ts'
 import { scanPaths } from './scan.ts'
 import { createWindow, isAppUrl } from './window.ts'
 
+// the window that main-initiated opens go to: the one focused last
 let window: BrowserWindow | null = null
-let loaded = false
+const loaded = new WeakSet<BrowserWindow>()
 const pending: string[] = []
 let flushTimer: NodeJS.Timeout | undefined
 
 // several files dropped on the Dock arrive as one 'open-file' each; gather them into one scan
 function scheduleFlush(): void {
-  if (!loaded || !pending.length) return
+  if (!window || !loaded.has(window) || !pending.length) return
   clearTimeout(flushTimer)
   flushTimer = setTimeout(flush, 100)
 }
@@ -73,22 +75,31 @@ function send(command: MenuCommand): void {
   if (target && !target.isDestroyed()) target.webContents.send(IPC.menu, command)
 }
 
+function openWindow(): void {
+  const opened = createWindow(window && !window.isDestroyed() ? window : undefined)
+  window = opened
+  opened.on('focus', () => {
+    window = opened
+    scheduleFlush()
+  })
+  opened.webContents.on('did-start-loading', () => loaded.delete(opened))
+  opened.webContents.on('did-finish-load', () => {
+    loaded.add(opened)
+    scheduleFlush()
+  })
+  opened.on('closed', () => {
+    if (window !== opened) return
+    const others = BrowserWindow.getAllWindows().filter((other) => other !== opened)
+    window = others.find((other) => !other.isDestroyed()) ?? null
+  })
+}
+
 app.whenReady().then(() => {
   harden()
   registerIpc()
-  Menu.setApplicationMenu(buildMenu(send))
+  Menu.setApplicationMenu(buildMenu(send, openWindow))
   pending.push(...argvPaths())
-  window = createWindow()
-  window.webContents.on('did-start-loading', () => {
-    loaded = false
-  })
-  window.webContents.on('did-finish-load', () => {
-    loaded = true
-    scheduleFlush()
-  })
-  window.on('closed', () => {
-    window = null
-  })
+  openWindow()
 })
 
 app.on('window-all-closed', () => app.quit())

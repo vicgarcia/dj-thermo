@@ -61,6 +61,19 @@ test('a folder on the command line opens and pairs', async () => {
   expect(scan.unpaired.map((entry) => entry.name)).toEqual(['derived.jpg'])
 })
 
+test('File ▸ New Window opens another window at the landing page', async () => {
+  const opened = app.waitForEvent('window')
+  await app.evaluate(({ Menu }) => {
+    const file = Menu.getApplicationMenu()?.items.find((item) => item.label === 'File')
+    file?.submenu?.items.find((item) => item.label === 'New Window')?.click()
+  })
+  const second = await opened
+  await expect(second.getByRole('heading', { name: 'dj thermo' })).toBeVisible()
+  expect(app.windows()).toHaveLength(2)
+  await second.close()
+  expect(app.windows()).toHaveLength(1)
+})
+
 test('a lone visual opens with its thermal partner', async () => {
   const scan = await page.evaluate((path) => window.thermo.scanPaths([path]), join(FIXTURES, V))
   expect(scan.shots.map((shot) => [shot.thermal.name, shot.visual?.name])).toEqual([[T, V]])

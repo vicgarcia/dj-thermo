@@ -18,10 +18,16 @@ export function isAppUrl(url: string): boolean {
   }
 }
 
-export function createWindow(): BrowserWindow {
+// how far a new window steps down and right from the one it was opened from, like Finder's cascade
+const CASCADE_OFFSET = 24
+
+// a new window at the landing page; `from` is the window it cascades from, if any
+export function createWindow(from?: BrowserWindow): BrowserWindow {
+  const origin = from?.getBounds()
   const window = new BrowserWindow({
     width: 1440,
     height: 900,
+    ...(origin && { x: origin.x + CASCADE_OFFSET, y: origin.y + CASCADE_OFFSET }),
     minWidth: 960,
     minHeight: 600,
     backgroundColor: '#111111',
