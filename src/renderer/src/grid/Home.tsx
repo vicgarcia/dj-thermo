@@ -44,7 +44,21 @@ export function Home() {
               </linearGradient>
             </defs>
             <rect x="4" y="9" width="40" height="30" rx="5" fill="url(#home-heat)" />
-            <circle cx="30" cy="20" r="5" fill="#fcf5a4" opacity="0.85" />
+            {/* the app icon's drone, glowing like a hot spot */}
+            <g transform="translate(24 24) scale(0.05)">
+              <g stroke="#fcf5a4" strokeWidth="34" strokeLinecap="round">
+                <line x1="-150" y1="-150" x2="150" y2="150" />
+                <line x1="150" y1="-150" x2="-150" y2="150" />
+              </g>
+              <g fill="#fcf5a4" fillOpacity="0.28" stroke="#fffbe0" strokeWidth="18">
+                <circle cx="-150" cy="-150" r="92" />
+                <circle cx="150" cy="-150" r="92" />
+                <circle cx="-150" cy="150" r="92" />
+                <circle cx="150" cy="150" r="92" />
+              </g>
+              <rect x="-78" y="-92" width="156" height="184" rx="48" fill="#fcf5a4" />
+              <circle cx="0" cy="58" r="22" fill="#7a1d6e" fillOpacity="0.75" />
+            </g>
           </svg>
         </div>
         <h1>dj thermo</h1>

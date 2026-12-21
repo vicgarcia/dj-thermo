@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- the dj thermo app icon: the start page's mark (an inferno heat tile with a hot spot) on the
+  <!-- the dj thermo app icon: the start page's mark (an inferno heat tile with a glowing drone) on the
        macOS icon grid, an 824 px rounded tile with a soft shadow. regenerate the .icns with
        scripts/icon.sh -->
   <defs>
@@ -36,14 +36,32 @@
     <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#heat)"/>
   </g>
   <g clip-path="url(#tile)">
-    <!-- isotherms around the hot spot -->
-    <circle cx="640" cy="400" r="330" fill="url(#glow)" opacity="0.55"/>
+    <!-- a quadcopter seen from above, glowing like a hot spot, with isotherms around it -->
+    <circle cx="512" cy="512" r="360" fill="url(#glow)" opacity="0.5"/>
     <g fill="none" stroke="#fff6c8" stroke-width="10">
-      <circle cx="640" cy="400" r="300" stroke-opacity="0.14"/>
-      <circle cx="640" cy="400" r="235" stroke-opacity="0.22"/>
-      <circle cx="640" cy="400" r="175" stroke-opacity="0.32"/>
+      <circle cx="512" cy="512" r="345" stroke-opacity="0.12"/>
+      <circle cx="512" cy="512" r="290" stroke-opacity="0.2"/>
     </g>
-    <circle cx="640" cy="400" r="118" fill="url(#spot)"/>
+    <g transform="translate(512 512)">
+      <g stroke="#fcf5a4" stroke-width="34" stroke-linecap="round">
+        <line x1="-150" y1="-150" x2="150" y2="150"/>
+        <line x1="150" y1="-150" x2="-150" y2="150"/>
+      </g>
+      <g fill="#fcf5a4" fill-opacity="0.28" stroke="#fffbe0" stroke-width="14">
+        <circle cx="-150" cy="-150" r="92"/>
+        <circle cx="150" cy="-150" r="92"/>
+        <circle cx="-150" cy="150" r="92"/>
+        <circle cx="150" cy="150" r="92"/>
+      </g>
+      <g fill="#fffbe0">
+        <circle cx="-150" cy="-150" r="20"/>
+        <circle cx="150" cy="-150" r="20"/>
+        <circle cx="-150" cy="150" r="20"/>
+        <circle cx="150" cy="150" r="20"/>
+      </g>
+      <rect x="-78" y="-92" width="156" height="184" rx="48" fill="url(#spot)"/>
+      <circle cx="0" cy="58" r="22" fill="#7a1d6e" fill-opacity="0.75"/>
+    </g>
     <rect x="100" y="100" width="824" height="824" fill="url(#sheen)"/>
   </g>
   <rect x="100.5" y="100.5" width="823" height="823" rx="184.5" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
