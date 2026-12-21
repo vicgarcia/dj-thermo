@@ -1,6 +1,7 @@
 // compact RenderSettings editor for many shots at once. edits a draft; "apply" copies it onto the
 // selection (or every shown shot when nothing is selected). the draft follows the focused shot's
 // settings (or the defaults) until it is edited, so it always starts from something on screen.
+// export (of the selection, or every shot) sits at the bottom of the panel.
 
 import { useEffect, useState } from 'react'
 import type { Band, OutsideStyle, PaletteName, RenderMode, RenderSettings } from '@shared/types.ts'
@@ -27,10 +28,12 @@ type Props = {
   sourceLabel: string
   targetCount: number
   targetLabel: string // "3 selected" or "all 120"
+  exportLabel: string // "3 selected" or "all"
   onApply: (settings: RenderSettings) => void
+  onExport: () => void
 }
 
-export function BatchPanel({ source, sourceLabel, targetCount, targetLabel, onApply }: Props) {
+export function BatchPanel({ source, sourceLabel, targetCount, targetLabel, exportLabel, onApply, onExport }: Props) {
   const [draft, setDraft] = useState(source)
   const [dirty, setDirty] = useState(false)
   const [applied, setApplied] = useState(false)
@@ -226,6 +229,12 @@ export function BatchPanel({ source, sourceLabel, targetCount, targetLabel, onAp
       </div>
       {applied && <p className="hint applied">Applied. Thumbnails update as they render.</p>}
       <p className="hint">Thumbnails show the thermal render only; underlay and legend go into exports.</p>
+
+      <div className="batch-export">
+        <button className="accent" onClick={onExport} disabled={!targetCount} title="Export (⌘E)">
+          Export {exportLabel}…
+        </button>
+      </div>
     </aside>
   )
 }

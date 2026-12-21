@@ -176,10 +176,7 @@ export function Grid() {
             thumbWidth={thumbWidth}
             minThumbWidth={MIN_THUMB_WIDTH}
             maxThumbWidth={MAX_THUMB_WIDTH}
-            selectedCount={state.selectedIds.length}
-            shownCount={shots.length}
             onThumbWidth={setThumbWidth}
-            onExport={() => setExporting(true)}
             onClose={() => dispatch({ type: 'close' })}
           />
           <ThumbGrid
@@ -200,7 +197,9 @@ export function Grid() {
           sourceLabel={focusedShot ? focusedShot.thermal.name : 'defaults'}
           targetCount={targets.length}
           targetLabel={targetLabel}
+          exportLabel={state.selectedIds.length ? `${state.selectedIds.length} selected` : 'all'}
           onApply={onApply}
+          onExport={() => setExporting(true)}
         />
       </div>
       <footer className="grid-status">

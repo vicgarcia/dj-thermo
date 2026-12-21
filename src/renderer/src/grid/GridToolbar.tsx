@@ -1,20 +1,16 @@
-// the row at the top of the thumbnail column: folder name, thumbnail size and export
+// the row at the top of the thumbnail column: folder name and thumbnail size
 
 type Props = {
   root: string
   thumbWidth: number
   minThumbWidth: number
   maxThumbWidth: number
-  selectedCount: number
-  shownCount: number
   onThumbWidth: (width: number) => void
-  onExport: () => void
   onClose: () => void
 }
 
 export function GridToolbar(props: Props) {
   const folder = props.root.split('/').filter(Boolean).pop() ?? props.root
-  const exportCount = props.selectedCount || props.shownCount
   return (
     <header className="main-bar grid-toolbar">
       <div className="main-bar-title" title={props.root}>
@@ -44,10 +40,6 @@ export function GridToolbar(props: Props) {
           <rect x="1.5" y="2.5" width="13" height="11" rx="1" />
         </svg>
       </label>
-
-      <button className="accent" onClick={props.onExport} disabled={!exportCount} title="Export (⌘E)">
-        Export {props.selectedCount ? `${props.selectedCount} selected` : 'all'}…
-      </button>
     </header>
   )
 }
