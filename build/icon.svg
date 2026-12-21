@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- the dj thermo app icon: the start page's mark (an inferno heat tile with a glowing drone) on the
+  <!-- the dj thermo app icon: the start page's mark (an inferno heat tile with a drone) on the
        macOS icon grid, an 824 px rounded tile with a soft shadow. regenerate the .icns with
        scripts/icon.sh -->
   <defs>
@@ -14,10 +14,6 @@
       <stop offset="0" stop-color="#fffbe0"/>
       <stop offset="0.55" stop-color="#fcf5a4"/>
       <stop offset="1" stop-color="#ffd166"/>
-    </radialGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#fff3b0" stop-opacity="0.75"/>
-      <stop offset="1" stop-color="#ff9f1c" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
@@ -36,12 +32,7 @@
     <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#heat)"/>
   </g>
   <g clip-path="url(#tile)">
-    <!-- a quadcopter seen from above, glowing like a hot spot, with isotherms around it -->
-    <circle cx="512" cy="512" r="360" fill="url(#glow)" opacity="0.5"/>
-    <g fill="none" stroke="#fff6c8" stroke-width="10">
-      <circle cx="512" cy="512" r="345" stroke-opacity="0.12"/>
-      <circle cx="512" cy="512" r="290" stroke-opacity="0.2"/>
-    </g>
+    <!-- a quadcopter seen from above, in hot-spot yellow -->
     <g transform="translate(512 512)">
       <g stroke="#fcf5a4" stroke-width="34" stroke-linecap="round">
         <line x1="-150" y1="-150" x2="150" y2="150"/>

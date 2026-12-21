@@ -49,21 +49,12 @@ export function Home() {
                 <stop offset="0.55" stopColor="#fcf5a4" />
                 <stop offset="1" stopColor="#ffd166" />
               </radialGradient>
-              <radialGradient id="home-glow" cx="0.5" cy="0.5" r="0.5">
-                <stop offset="0" stopColor="#fff3b0" stopOpacity="0.75" />
-                <stop offset="1" stopColor="#ff9f1c" stopOpacity="0" />
-              </radialGradient>
               <clipPath id="home-tile">
                 <rect x="100" y="100" width="824" height="824" rx="185" />
               </clipPath>
             </defs>
             <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#home-heat)" />
             <g clipPath="url(#home-tile)">
-              <circle cx="512" cy="512" r="360" fill="url(#home-glow)" opacity="0.5" />
-              <g fill="none" stroke="#fff6c8" strokeWidth="10">
-                <circle cx="512" cy="512" r="345" strokeOpacity="0.12" />
-                <circle cx="512" cy="512" r="290" strokeOpacity="0.2" />
-              </g>
               <g transform="translate(512 512)">
                 <g stroke="#fcf5a4" strokeWidth="34" strokeLinecap="round">
                   <line x1="-150" y1="-150" x2="150" y2="150" />
