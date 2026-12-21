@@ -1,6 +1,7 @@
 // the image: visual underlay, thermal render, masks, probes and legend stacked in a frame that is
-// scaled to fit the stage with its aspect kept. turns pointer input into mask shapes, SAM prompts
-// and probes for the active tool, and shows the °C under the cursor
+// scaled to fit the stage with its aspect kept. turns pointer input into shapes (for masks or area
+// probes, whichever panel's tool is picked), auto prompts and point probes, and shows the °C under
+// the cursor
 
 import { useEffect, useRef, useState } from 'react'
 import type { RenderSettings, SamBox, ThermalFrame } from '@shared/types.ts'
@@ -10,17 +11,15 @@ import { LegendLayer } from './LegendLayer.tsx'
 import { MaskLayer } from './MaskLayer.tsx'
 import { draftRegion, MASK_SCALE, type MaskDraft, type MaskSet, type Point } from './masks.ts'
 import { ProbeLayer } from './ProbeLayer.tsx'
-import { dragBox, type Probe } from './probes.ts'
+import type { ProbeMarks } from './probes.ts'
 import { ThermalLayer } from './ThermalLayer.tsx'
 import type { ActiveTool } from './tools.ts'
 import { UnderlayLayer } from './UnderlayLayer.tsx'
 import type { SamControl } from './useSam.ts'
 
 const CLOSE_POLY_PX = 8 // css px from the first corner that closes a polygon
-const SAM_DRAG_PX = 4 // css px a SAM press must move to become a box
+const SAM_DRAG_PX = 4 // css px an auto press must move to become a box
 const TEXT_ENTRY = 'input, select, textarea'
-
-type Box = { x0: number; y0: number; x1: number; y1: number }
 
 type Props = {
   frame: ThermalFrame
@@ -30,16 +29,15 @@ type Props = {
   underlay: ImageBitmap | null // null when not shown
   masks: MaskSet
   showMasks: boolean
-  probes: Probe[]
+  probes: ProbeMarks
   showProbes: boolean
   tool: ActiveTool
-  subtract: boolean
+  subtract: boolean // for the picked tool's panel
   brushPx: number // thermal px
   sam: SamControl
-  onRegion: (region: Uint8Array, subtract: boolean) => void
+  onRegion: (region: Uint8Array, subtract: boolean) => void // into the picked panel's selected item
   onSamAccept: () => void
   onProbePoint: (x: number, y: number) => void
-  onProbeBox: (box: Box) => void
   onToolOff: () => void
 }
 
@@ -51,7 +49,6 @@ export function Stage(props: Props) {
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [draft, setDraft] = useState<MaskDraft | null>(null)
   const [samDown, setSamDown] = useState<{ a: Point; b: Point | null; alt: boolean } | null>(null)
-  const [probeDrag, setProbeDrag] = useState<{ a: [number, number]; b: [number, number] } | null>(null)
   const brushWidth = props.brushPx * MASK_SCALE
 
   // fit the frame to the stage, keeping the thermal aspect
@@ -69,7 +66,6 @@ export function Stage(props: Props) {
   useEffect(() => {
     setDraft(null)
     setSamDown(null)
-    setProbeDrag(null)
   }, [tool])
 
   function finish(shape: MaskDraft | null) {
@@ -85,16 +81,9 @@ export function Stage(props: Props) {
     function onKey(event: KeyboardEvent) {
       if (event.target instanceof Element && event.target.matches(TEXT_ENTRY)) return
       const claim = () => event.preventDefault()
-      if (tool?.kind === 'probe') {
-        if (event.key === 'Escape') {
-          claim()
-          props.onToolOff()
-        }
-        return
-      }
       const samPrompted = sam.prompt.points.length > 0 || sam.prompt.box !== null
       if (event.key === 'Enter') {
-        if (tool?.tool === 'sam') {
+        if (tool?.tool === 'auto') {
           claim()
           props.onSamAccept()
         } else if (draft?.kind === 'poly') {
@@ -103,7 +92,7 @@ export function Stage(props: Props) {
         }
       } else if (event.key === 'Escape') {
         claim()
-        if (tool?.tool === 'sam' && samPrompted) sam.clear()
+        if (tool?.tool === 'auto' && samPrompted) sam.clear()
         else if (draft) setDraft(null)
         else props.onToolOff()
       } else if (event.key === 'Backspace' && draft?.kind === 'poly') {
@@ -137,16 +126,15 @@ export function Stage(props: Props) {
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (!tool || event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
-    if (tool.kind === 'probe') {
+    if (tool.tool === 'point') {
       const pixel = thermalPixel(event)
-      if (tool.tool === 'point') props.onProbePoint(pixel[0], pixel[1])
-      else setProbeDrag({ a: pixel, b: pixel })
+      props.onProbePoint(pixel[0], pixel[1])
       return
     }
     const p = gridPoint(event)
     if (tool.tool === 'rect') setDraft({ kind: 'rect', a: p, b: p, subtract: subtracting(event) })
     else if (tool.tool === 'brush') setDraft({ kind: 'brush', pts: [p], subtract: subtracting(event) })
-    else if (tool.tool === 'sam') setSamDown({ a: p, b: null, alt: event.altKey })
+    else if (tool.tool === 'auto') setSamDown({ a: p, b: null, alt: event.altKey })
     else {
       const poly = draft?.kind === 'poly' ? draft : { kind: 'poly' as const, pts: [], cursor: null, subtract: subtracting(event) }
       // a click on the first corner closes the shape
@@ -158,10 +146,6 @@ export function Stage(props: Props) {
   function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     showReadout(event)
     if (!tool) return
-    if (probeDrag && event.buttons) {
-      setProbeDrag({ ...probeDrag, b: thermalPixel(event) })
-      return
-    }
     const p = gridPoint(event)
     if (draft?.kind === 'rect' && event.buttons) setDraft({ ...draft, b: p })
     else if (draft?.kind === 'brush' && event.buttons) setDraft({ ...draft, pts: [...draft.pts, p] })
@@ -170,12 +154,6 @@ export function Stage(props: Props) {
   }
 
   function onPointerUp() {
-    if (probeDrag) {
-      const box = dragBox(probeDrag.a, probeDrag.b)
-      setProbeDrag(null)
-      if (box) props.onProbeBox(box)
-      return
-    }
     if (draft?.kind === 'rect' || draft?.kind === 'brush') finish(draft)
     if (samDown) {
       const { a, b, alt } = samDown
@@ -202,14 +180,6 @@ export function Stage(props: Props) {
 
   const samBox: SamBox | null = samDown?.b
     ? [samDown.a[0], samDown.a[1], samDown.b[0], samDown.b[1]]
-    : null
-  const dragging = probeDrag
-    ? {
-        x0: Math.min(probeDrag.a[0], probeDrag.b[0]),
-        y0: Math.min(probeDrag.a[1], probeDrag.b[1]),
-        x1: Math.max(probeDrag.a[0], probeDrag.b[0]) + 1,
-        y1: Math.max(probeDrag.a[1], probeDrag.b[1]) + 1,
-      }
     : null
 
   return (
@@ -241,18 +211,13 @@ export function Stage(props: Props) {
           draft={draft}
           brushWidth={brushWidth}
           subtract={props.subtract}
-          sam={
-            tool?.kind === 'mask' && tool.tool === 'sam'
-              ? { prompt: sam.prompt, preview: sam.preview, dragBox: samBox }
-              : null
-          }
+          sam={tool?.tool === 'auto' ? { prompt: sam.prompt, preview: sam.preview, dragBox: samBox } : null}
           displayWidth={size.width}
         />
         <ProbeLayer
           frame={frame}
-          probes={props.probes}
+          marks={props.probes}
           show={props.showProbes}
-          drag={dragging}
           width={size.width}
           height={size.height}
         />

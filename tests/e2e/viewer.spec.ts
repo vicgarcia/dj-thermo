@@ -12,6 +12,9 @@ const THERMAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110418_0005_T_wp06.
 const VISUAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110419_0005_V_wp06.JPG')
 const SHOTS = join(ROOT, 'test-results')
 
+// masks and probes both have Rect, Polygon and Auto, so their controls are found within a panel
+const panel = (page: Page, title: 'Masks' | 'Probes') => page.locator(`section[data-section="${title}"]`)
+
 let app: ElectronApplication
 let page: Page
 
@@ -101,7 +104,7 @@ test('hovering the image reads out °C', async () => {
 test('a rect mask narrows the histogram range', async () => {
   const fullMin = await page.getByTestId('range-min').textContent()
   const fullMax = await page.getByTestId('range-max').textContent()
-  await page.getByRole('button', { name: 'Rect', exact: true }).click()
+  await panel(page, 'Masks').getByRole('button', { name: 'Rect', exact: true }).click()
   const box = (await page.getByTestId('frame').boundingBox())!
   await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.4)
   await page.mouse.down()
@@ -120,31 +123,41 @@ test('a rect mask narrows the histogram range', async () => {
   await page.keyboard.press('Escape')
 })
 
-test('a point probe lists its temperature', async () => {
+test('point and area probes list their readings', async () => {
   await page.getByRole('button', { name: 'Point', exact: true }).click()
   const box = (await page.getByTestId('frame').boundingBox())!
   await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.25)
   const item = page.locator('li[data-probe="P1"]')
   await expect(item).toContainText(/-?\d+\.\d\d °C/)
   await expect(item).toContainText('at (160, 128)')
-  await page.getByRole('button', { name: 'Box', exact: true }).click()
+  await panel(page, 'Probes').getByRole('button', { name: 'Rect', exact: true }).click()
   await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.75, { steps: 5 })
   await page.mouse.up()
-  await expect(page.locator('li[data-probe="B1"]')).toContainText('max')
+  const area = page.locator('li[data-probe="A1"]')
+  await expect(area).toContainText('max')
+  await expect(area).toHaveClass(/active/)
+  // a second rect adds to the selected area probe instead of making a new one
+  const before = await area.locator('.hint').textContent()
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.6)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.75, { steps: 5 })
+  await page.mouse.up()
+  await expect(area.locator('.hint')).not.toHaveText(before!)
+  await expect(page.locator('li[data-probe^="A"]')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await page.screenshot({ path: join(SHOTS, 'viewer-probes.png') })
 })
 
-test('SAM segments a clicked object into the active mask, or shows why it cannot', async () => {
+test('auto segments a clicked object into the selected mask and area probe, or shows why it cannot', async () => {
   test.setTimeout(120_000)
-  const button = page.getByRole('button', { name: 'SAM', exact: true })
+  const button = panel(page, 'Masks').getByRole('button', { name: 'Auto', exact: true })
   // the model loads in the background once the viewer opens (needs resources/models)
-  const status = page.getByTestId('sam-status')
+  const status = panel(page, 'Masks').getByTestId('sam-status')
   await expect
     .poll(async () => ((await button.isEnabled()) ? 'ready' : await status.textContent()), { timeout: 60_000 })
-    .toMatch(/^(ready|SAM unavailable)/)
+    .toMatch(/^(ready|Auto unavailable)/)
   if (await button.isDisabled()) {
     await expect(button).toBeDisabled()
     return
@@ -159,10 +172,18 @@ test('SAM segments a clicked object into the active mask, or shows why it cannot
   // the pending mask is painted on the next frame
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   await page.screenshot({ path: join(SHOTS, 'viewer-sam.png') })
-  const before = await page.locator('li.mask.active .hint').textContent()
+  const before = await page.locator('li[data-mask].active .hint').textContent()
   await page.keyboard.press('Enter')
   // accepted into the active mask: its pixel count grows
-  await expect(page.locator('li.mask.active .hint')).not.toHaveText(before!)
+  await expect(page.locator('li[data-mask].active .hint')).not.toHaveText(before!)
+  await page.keyboard.press('Escape')
+  // the same click with the probes' Auto becomes an area probe with readings
+  await panel(page, 'Probes').getByRole('button', { name: 'New probe' }).click()
+  await panel(page, 'Probes').getByRole('button', { name: 'Auto', exact: true }).click()
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.15)
+  await expect(panel(page, 'Probes').getByTestId('sam-status')).toContainText('Score', { timeout: 60_000 })
+  await page.keyboard.press('Enter')
+  await expect(page.locator('li[data-probe="A2"]')).toContainText('max')
   await page.keyboard.press('Escape')
 })
 

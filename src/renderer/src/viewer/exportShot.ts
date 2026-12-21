@@ -5,7 +5,7 @@ import type { RenderSettings, Shot, ThermalFrame } from '@shared/types.ts'
 import { exportName, type Selection, type SelectionStats } from '@core/render.ts'
 import { readExif } from '@core/exif.ts'
 import { composeExport, encodePng, encodeRjpeg } from '../export/compose.ts'
-import { paintProbes, type Probe } from './probes.ts'
+import { paintProbes, type ProbeMarks } from './probes.ts'
 import { UNDERLAY_SCALE } from './session.ts'
 
 export type ExportKind = 'png' | 'rjpeg'
@@ -18,7 +18,7 @@ export type ExportInput = {
   stats: SelectionStats
   band: { lo: number; hi: number }
   underlay: ImageBitmap | null // null when not shown
-  probes: Probe[] // empty when hidden
+  probes: ProbeMarks | null // null when hidden
 }
 
 // returns the written path, or null when the save dialog was cancelled
@@ -31,7 +31,7 @@ export async function exportShot(kind: ExportKind, input: ExportInput): Promise<
     stats: input.stats,
     underlay,
     paintOverlay: (context: OffscreenCanvasRenderingContext2D, width: number, height: number, scale: number) =>
-      paintProbes(context, frame, probes, width, height, scale),
+      probes && paintProbes(context, frame, probes, width, height, scale),
   }
   const overlay = underlay !== null
   if (kind === 'png') {

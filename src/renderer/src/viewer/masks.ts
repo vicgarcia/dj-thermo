@@ -1,5 +1,6 @@
-// masks for the viewer: rect / polygon / brush / segment anything. ports the old viewer's
-// static/masks.js model into pure functions (no DOM), so they run in tests too.
+// masks for the viewer: rect / polygon / brush / auto (segment anything). ports the old viewer's
+// static/masks.js model into pure functions (no DOM), so they run in tests too. probes reuse the
+// same sets for their areas (see probes.ts), with their own id prefix.
 //
 // masks live on a grid at 2x thermal resolution (the aligned visual's resolution), so edges drawn on
 // the visual stay sharp. a thermal pixel belongs to a mask when at least half of its 2x2 block is
@@ -10,12 +11,17 @@ export const MASK_SCALE = 2 // mask grid px per thermal px
 export const MASK_COLORS = ['#4fc3ff', '#7cfc9a', '#ff6bd6', '#ffd54f', '#b39ddb', '#ff8a65']
 
 export type Point = [number, number]
-export type MaskTool = 'rect' | 'poly' | 'brush' | 'sam'
+// the shape tools; 'auto' is segment anything
+export type RegionTool = 'rect' | 'poly' | 'brush' | 'auto'
 
-export type MaskStats = { n: 0 } | { n: number; min: number; max: number; mean: number; pct: number }
+// maxAt / minAt: the hottest and coldest thermal pixel
+export type MaskStats =
+  | { n: 0 }
+  | { n: number; min: number; max: number; mean: number; pct: number; maxAt: [number, number]; minAt: [number, number] }
 
 export type Mask = {
   id: string
+  label: string // editable; starts as the id
   color: string
   data: Uint8Array // grid-sized, 1 = covered
   apply: boolean // applied masks limit the histogram and band to their pixels
@@ -23,6 +29,7 @@ export type Mask = {
 }
 
 export type MaskSet = {
+  prefix: string // ids are prefix + number: M1, M2 for masks, A1, A2 for probe areas
   width: number // grid size
   height: number
   list: Mask[]
@@ -40,8 +47,9 @@ export type MaskDraft =
 // grid px a rect needs on each side to count as a drag rather than a click
 const MIN_RECT_SIZE = 2
 
-export function emptyMaskSet(thermalWidth: number, thermalHeight: number): MaskSet {
+export function emptyMaskSet(thermalWidth: number, thermalHeight: number, prefix = 'M'): MaskSet {
   return {
+    prefix,
     width: thermalWidth * MASK_SCALE,
     height: thermalHeight * MASK_SCALE,
     list: [],
@@ -52,8 +60,10 @@ export function emptyMaskSet(thermalWidth: number, thermalHeight: number): MaskS
 }
 
 export function addMask(set: MaskSet): MaskSet {
+  const id = `${set.prefix}${set.next}`
   const mask: Mask = {
-    id: `M${set.next}`,
+    id,
+    label: id,
     color: MASK_COLORS[(set.next - 1) % MASK_COLORS.length],
     data: new Uint8Array(set.width * set.height),
     apply: true,
@@ -83,6 +93,10 @@ export function commitRegion(
 
 export function setActive(set: MaskSet, id: string): MaskSet {
   return { ...set, active: id }
+}
+
+export function setLabel(set: MaskSet, id: string, label: string): MaskSet {
+  return { ...set, list: set.list.map((mask) => (mask.id === id ? { ...mask, label } : mask)) }
 }
 
 export function setApply(set: MaskSet, id: string, apply: boolean): MaskSet {
@@ -135,15 +149,80 @@ export function maskStats(data: Uint8Array, gridWidth: number, gridHeight: numbe
   let sum = 0
   let min = Infinity
   let max = -Infinity
+  let minAt = 0
+  let maxAt = 0
   for (let i = 0; i < selection.length; i++) {
     if (!selection[i]) continue
     const value = temps[i]
     n++
     sum += value
-    if (value < min) min = value
-    if (value > max) max = value
+    if (value < min) {
+      min = value
+      minAt = i
+    }
+    if (value > max) {
+      max = value
+      maxAt = i
+    }
   }
-  return n ? { n, min, max, mean: sum / n, pct: (n / selection.length) * 100 } : { n: 0 }
+  if (!n) return { n: 0 }
+  const width = gridWidth / MASK_SCALE
+  const at = (i: number): [number, number] => [i % width, Math.floor(i / width)]
+  return { n, min, max, mean: sum / n, pct: (n / selection.length) * 100, maxAt: at(maxAt), minAt: at(minAt) }
+}
+
+// ---- outlines ----
+
+// the boundary of a grid mask as axis-aligned segments [x0, y0, x1, y1, ...] in grid px, with
+// collinear unit edges merged into runs, and the bounding box of the covered pixels. cached per
+// mask data, which is never mutated
+export type Outline = { segments: Float32Array; box: { x0: number; y0: number; x1: number; y1: number } | null }
+const outlines = new WeakMap<Uint8Array, Outline>()
+
+export function outline(data: Uint8Array, width: number, height: number): Outline {
+  const cached = outlines.get(data)
+  if (cached) return cached
+  const at = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && data[y * width + x] === 1
+  const segments: number[] = []
+  let box: Outline['box'] = null
+  for (let y = 0; y <= height; y++) {
+    // horizontal edges on line y: between row y - 1 and row y
+    let start = -1
+    for (let x = 0; x <= width; x++) {
+      const edge = x < width && at(x, y - 1) !== at(x, y)
+      if (edge && start < 0) start = x
+      if (!edge && start >= 0) {
+        segments.push(start, y, x, y)
+        start = -1
+      }
+    }
+  }
+  for (let x = 0; x <= width; x++) {
+    // vertical edges on line x: between column x - 1 and column x
+    let start = -1
+    for (let y = 0; y <= height; y++) {
+      const edge = y < height && at(x - 1, y) !== at(x, y)
+      if (edge && start < 0) start = y
+      if (!edge && start >= 0) {
+        segments.push(x, start, x, y)
+        start = -1
+      }
+    }
+  }
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!data[y * width + x]) continue
+      if (!box) box = { x0: x, y0: y, x1: x + 1, y1: y + 1 }
+      else {
+        box.x0 = Math.min(box.x0, x)
+        box.x1 = Math.max(box.x1, x + 1)
+        box.y1 = y + 1
+      }
+    }
+  }
+  const result = { segments: Float32Array.from(segments), box }
+  outlines.set(data, result)
+  return result
 }
 
 // ---- rasterizing shapes (pixel centers inside the shape, like a canvas fill thresholded at 50%) ----
@@ -271,7 +350,7 @@ const PREVIEW_ADD: [number, number, number] = [255, 159, 28]
 const PREVIEW_SUBTRACT: [number, number, number] = [255, 80, 80]
 const PREVIEW_ALPHA = 110
 
-// RGBA for a pending SAM mask: orange to add, red to subtract
+// RGBA for a pending auto (SAM) mask: orange to add, red to subtract
 export function previewRgba(preview: Uint8Array, subtract: boolean): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(preview.length * 4)
   const [r, g, b] = subtract ? PREVIEW_SUBTRACT : PREVIEW_ADD

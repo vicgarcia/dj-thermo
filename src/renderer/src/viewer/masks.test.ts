@@ -6,12 +6,14 @@ import {
   draftRegion,
   emptyMaskSet,
   membership,
+  outline,
   rasterPolygon,
   rasterRect,
   rasterStroke,
   removeMask,
   resampleMask,
   setApply,
+  setLabel,
   setVisible,
   thermalGrayRgba,
   tintRgba,
@@ -70,6 +72,18 @@ describe('rasterizing', () => {
   })
 })
 
+describe('outline', () => {
+  it('merges unit edges into runs and boxes the covered pixels', () => {
+    // a 2x2 square at (1, 1) on a 4x4 grid: four sides of length 2
+    const data = rasterRect(4, 4, [1, 1], [3, 3])
+    const { segments, box } = outline(data, 4, 4)
+    expect(segments.length / 4).toBe(4)
+    expect(box).toEqual({ x0: 1, y0: 1, x1: 3, y1: 3 })
+    expect(outline(data, 4, 4).segments).toBe(segments)
+    expect(outline(new Uint8Array(16), 4, 4).box).toBeNull()
+  })
+})
+
 describe('membership', () => {
   it('needs half of a 2x2 block', () => {
     const grid = new Uint8Array(8 * 6)
@@ -81,12 +95,27 @@ describe('membership', () => {
 })
 
 describe('mask sets', () => {
+  it('names new masks from the set prefix and relabels them', () => {
+    let set = addMask(emptyMaskSet(W, H, 'A'))
+    expect(set.list[0]).toMatchObject({ id: 'A1', label: 'A1' })
+    set = setLabel(set, 'A1', 'roof')
+    expect(set.list[0].label).toBe('roof')
+  })
+
   it('commits to a new active mask, then subtracts', () => {
     let set = emptyMaskSet(W, H)
     set = commitRegion(set, rasterRect(8, 6, [0, 0], [4, 4]), false, temps)
     expect(set.list).toHaveLength(1)
     expect(set.active).toBe('M1')
-    expect(set.list[0].stats).toEqual({ n: 4, min: 0, max: 5, mean: 2.5, pct: (4 / 12) * 100 })
+    expect(set.list[0].stats).toEqual({
+      n: 4,
+      min: 0,
+      max: 5,
+      mean: 2.5,
+      pct: (4 / 12) * 100,
+      maxAt: [1, 1],
+      minAt: [0, 0],
+    })
     set = commitRegion(set, rasterRect(8, 6, [0, 0], [2, 4]), true, temps)
     expect(set.list[0].stats).toMatchObject({ n: 2, min: 1, max: 5 })
   })

@@ -12,7 +12,7 @@ import { ImageSection } from './ImageSection.tsx'
 import { appliedMembership, commitRegion, emptyMaskSet, type MaskSet } from './masks.ts'
 import { MasksSection } from './MasksSection.tsx'
 import { ModeSection } from './ModeSection.tsx'
-import { addBox, addPoint, emptyProbeSet, type ProbeSet } from './probes.ts'
+import { addPoint, emptyProbeSet, type ProbeMarks, type ProbeSet, visibleProbes } from './probes.ts'
 import { ProbesSection } from './ProbesSection.tsx'
 import { RenderSection } from './RenderSection.tsx'
 import { prefs, sessionFor, type ViewerPrefs } from './session.ts'
@@ -33,7 +33,7 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
   const session = sessionFor(shot.id)
 
   const [masks, setMasks] = useState<MaskSet>(() => session.masks ?? emptyMaskSet(frame.width, frame.height))
-  const [probes, setProbes] = useState<ProbeSet>(() => session.probes ?? emptyProbeSet())
+  const [probes, setProbes] = useState<ProbeSet>(() => session.probes ?? emptyProbeSet(frame.width, frame.height))
   const [tool, setTool] = useState<ActiveTool>(null)
   const [ui, setUi] = useState<ViewerPrefs>(() => ({ ...prefs }))
   const [exportMessage, setExportMessage] = useState<{ text: string; error: boolean } | null>(null)
@@ -94,18 +94,32 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
     visual: underlay?.bitmap ?? null,
     gridWidth: masks.width,
     gridHeight: masks.height,
-    active: tool?.kind === 'mask' && tool.tool === 'sam',
+    active: tool?.tool === 'auto',
   })
 
+  // shapes go into the selected mask or area probe, whichever panel's tool is picked
+  const toolKind = tool?.kind ?? 'mask'
+  const subtract = toolKind === 'probe' ? ui.probeSubtract : ui.subtract
   const onRegion = useCallback(
-    (region: Uint8Array, subtract: boolean) => editMasks(commitRegion(masks, region, subtract, frame.temps)),
-    [editMasks, masks, frame.temps],
+    (region: Uint8Array, cut: boolean) => {
+      if (toolKind === 'probe') {
+        setProbes((previous) => ({ ...previous, areas: commitRegion(previous.areas, region, cut, frame.temps) }))
+      } else editMasks(commitRegion(masks, region, cut, frame.temps))
+    },
+    [toolKind, editMasks, masks, frame.temps],
   )
 
   const samAccept = useCallback(() => {
-    if (samControl.preview) onRegion(samControl.preview, ui.subtract)
+    if (samControl.preview) onRegion(samControl.preview, subtract)
     samControl.clear()
-  }, [samControl, onRegion, ui.subtract])
+  }, [samControl, onRegion, subtract])
+
+  const shownProbes = useMemo<ProbeMarks>(() => visibleProbes(probes), [probes])
+  // on screen the selected area is outlined in the accent color while a probe tool is picked
+  const stageProbes = useMemo<ProbeMarks>(
+    () => (toolKind === 'probe' && tool ? { ...shownProbes, activeArea: probes.areas.active } : shownProbes),
+    [shownProbes, toolKind, tool, probes.areas.active],
+  )
 
   const runExport = useCallback(
     async (kind: ExportKind) => {
@@ -120,7 +134,7 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
           stats,
           band,
           underlay: underlayShown ? underlay.bitmap : null,
-          probes: ui.showProbes ? probes.list : [],
+          probes: ui.showProbes ? shownProbes : null,
         })
         if (path) setExportMessage({ text: `Saved ${path}`, error: false })
       } catch (err) {
@@ -129,7 +143,7 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
         setExporting(false)
       }
     },
-    [shot, frame, effective, selection, stats, band, underlayShown, underlay, ui.showProbes, probes.list],
+    [shot, frame, effective, selection, stats, band, underlayShown, underlay, ui.showProbes, shownProbes],
   )
 
   // ⌘E saves a PNG of the current view
@@ -153,16 +167,15 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
           underlay={underlayShown ? underlay.bitmap : null}
           masks={masks}
           showMasks={ui.showMasks}
-          probes={probes.list}
+          probes={stageProbes}
           showProbes={ui.showProbes}
           tool={tool}
-          subtract={ui.subtract}
+          subtract={subtract}
           brushPx={ui.brushPx}
           sam={samControl}
           onRegion={onRegion}
           onSamAccept={samAccept}
           onProbePoint={(x, y) => setProbes(addPoint(probes, x, y))}
-          onProbeBox={(box) => setProbes(addBox(probes, frame, box))}
           onToolOff={() => setTool(null)}
         />
       </div>
@@ -186,10 +199,12 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
           frame={frame}
           probes={probes}
           tool={tool}
-          show={ui.showProbes}
+          prefs={ui}
+          sam={samControl}
           onTool={setTool}
-          onShow={(showProbes) => setPrefs({ showProbes })}
+          onPrefs={setPrefs}
           onProbes={setProbes}
+          onSamAccept={samAccept}
         />
         <ExportSection busy={exporting} message={exportMessage} onExport={runExport} />
       </aside>

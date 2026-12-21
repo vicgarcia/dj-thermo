@@ -81,9 +81,9 @@ export function useSam(input: Input): SamControl {
         const info = samInfo()
         setStatus(`Ready · ${backendLabel(result.backend)}${info?.webgpuError ? ' (no WebGPU)' : ''}`)
       }
-      else if (result.error) setStatus(`SAM unavailable: ${result.error}`)
+      else if (result.error) setStatus(`Auto unavailable: ${result.error}`)
       else {
-        setStatus('Loading the Segment Anything model…')
+        setStatus('Loading the auto-select model…')
         timer = window.setTimeout(poll, STATUS_POLL_MS)
       }
     }
@@ -126,7 +126,7 @@ export function useSam(input: Input): SamControl {
         )
         return { key, result }
       } catch (err) {
-        setStatus(`SAM unavailable: ${(err as Error).message}`)
+        setStatus(`Auto unavailable: ${(err as Error).message}`)
         return null
       } finally {
         clearInterval(timer)
@@ -171,13 +171,13 @@ export function useSam(input: Input): SamControl {
         }
         if (mine !== seq.current) return // a newer prompt is on its way
         if (!mask) {
-          setStatus('SAM failed: the embedding was dropped twice')
+          setStatus('Auto failed: the embedding was dropped twice')
           return
         }
         setPreview(resampleMask(mask.mask, mask.width, mask.height, gridWidth, gridHeight))
-        setStatus(`Score ${mask.score.toFixed(2)} · Enter or Accept adds it to the active mask`)
+        setStatus(`Score ${mask.score.toFixed(2)} · Enter or Accept adds it to the selected item`)
       } catch (err) {
-        if (mine === seq.current) setStatus(`SAM failed: ${(err as Error).message}`)
+        if (mine === seq.current) setStatus(`Auto failed: ${(err as Error).message}`)
       }
     },
     [ensure],

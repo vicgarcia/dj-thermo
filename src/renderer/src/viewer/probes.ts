@@ -1,117 +1,100 @@
-// probes for the viewer: pinned point readings and boxes (max / min / mean) with editable labels.
-// ports the old viewer's static/probes.js. readings always come from the full thermal data,
-// independent of masks and thresholds. the model is pure; paintProbes draws on any 2d context, on
-// screen (k = device pixel ratio) and onto exports (k = output width / 640).
+// probes for the viewer: pinned point readings and areas (max / min / mean with the hottest and
+// coldest spot) with editable labels. areas are drawn with the mask tools (rect, polygon, auto) and
+// reuse the mask model: they live in a MaskSet of their own (ids A1, A2, ...), so shapes add to or
+// cut from the selected area exactly as they do for masks. readings always come from the full
+// thermal data, independent of masks and thresholds. the model is pure; paintProbes draws on any 2d
+// context, on screen (k = device pixel ratio) and onto exports (k = output width / 640).
 
 import { fmt } from './format.ts'
+import { emptyMaskSet, type Mask, type MaskSet, outline } from './masks.ts'
 
-export type ProbeTool = 'point' | 'box'
+// probes get the shape tools except brush, plus point
+export type ProbeTool = 'point' | 'rect' | 'poly' | 'auto'
 
-export type BoxStats = { max: number; min: number; mean: number; maxAt: [number, number]; minAt: [number, number] }
+export type PointProbe = { id: string; label: string; x: number; y: number }
 
-export type Probe =
-  | { id: string; kind: 'point'; label: string; x: number; y: number }
-  // x1 / y1 exclusive, thermal px
-  | { id: string; kind: 'box'; label: string; x0: number; y0: number; x1: number; y1: number; stats: BoxStats }
-
-export type ProbeSet = { list: Probe[]; next: { point: number; box: number } }
+export type ProbeSet = {
+  points: PointProbe[]
+  areas: MaskSet
+  hiddenPoints: string[]
+  nextPoint: number
+}
 
 export type Grid = { width: number; height: number; temps: Float32Array }
 
 export type Context2d = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
-const MIN_BOX_SIZE = 2 // thermal px per side for a drag to count as a box
-
-export function emptyProbeSet(): ProbeSet {
-  return { list: [], next: { point: 1, box: 1 } }
+export function emptyProbeSet(thermalWidth: number, thermalHeight: number): ProbeSet {
+  return { points: [], areas: emptyMaskSet(thermalWidth, thermalHeight, 'A'), hiddenPoints: [], nextPoint: 1 }
 }
 
 export function probeTemp(grid: Grid, x: number, y: number): number {
   return grid.temps[y * grid.width + x]
 }
 
-// max / min (with locations) and mean over thermal pixels [x0, x1) x [y0, y1)
-export function boxStats(grid: Grid, x0: number, y0: number, x1: number, y1: number): BoxStats {
-  let max = -Infinity
-  let min = Infinity
-  let sum = 0
-  let maxAt: [number, number] = [x0, y0]
-  let minAt: [number, number] = [x0, y0]
-  for (let y = y0; y < y1; y++) {
-    for (let x = x0; x < x1; x++) {
-      const value = probeTemp(grid, x, y)
-      sum += value
-      if (value > max) {
-        max = value
-        maxAt = [x, y]
-      }
-      if (value < min) {
-        min = value
-        minAt = [x, y]
-      }
-    }
-  }
-  return { max, min, mean: sum / ((x1 - x0) * (y1 - y0)), maxAt, minAt }
-}
-
 export function addPoint(set: ProbeSet, x: number, y: number): ProbeSet {
-  const id = `P${set.next.point}`
+  const id = `P${set.nextPoint}`
+  return { ...set, points: [...set.points, { id, label: id, x, y }], nextPoint: set.nextPoint + 1 }
+}
+
+export function setPointLabel(set: ProbeSet, id: string, label: string): ProbeSet {
+  return { ...set, points: set.points.map((point) => (point.id === id ? { ...point, label } : point)) }
+}
+
+export function setPointVisible(set: ProbeSet, id: string, visible: boolean): ProbeSet {
+  const hiddenPoints = set.hiddenPoints.filter((other) => other !== id)
+  return { ...set, hiddenPoints: visible ? hiddenPoints : [...hiddenPoints, id] }
+}
+
+export function removePoint(set: ProbeSet, id: string): ProbeSet {
   return {
-    list: [...set.list, { id, kind: 'point', label: id, x, y }],
-    next: { ...set.next, point: set.next.point + 1 },
+    ...set,
+    points: set.points.filter((point) => point.id !== id),
+    hiddenPoints: set.hiddenPoints.filter((other) => other !== id),
   }
-}
-
-// the box spanned by two dragged-over pixels (both included); null for a click
-export function dragBox(
-  a: [number, number],
-  b: [number, number],
-): { x0: number; y0: number; x1: number; y1: number } | null {
-  const x0 = Math.min(a[0], b[0])
-  const y0 = Math.min(a[1], b[1])
-  const x1 = Math.max(a[0], b[0]) + 1
-  const y1 = Math.max(a[1], b[1]) + 1
-  return x1 - x0 >= MIN_BOX_SIZE && y1 - y0 >= MIN_BOX_SIZE ? { x0, y0, x1, y1 } : null
-}
-
-export function addBox(
-  set: ProbeSet,
-  grid: Grid,
-  box: { x0: number; y0: number; x1: number; y1: number },
-): ProbeSet {
-  const id = `B${set.next.box}`
-  const stats = boxStats(grid, box.x0, box.y0, box.x1, box.y1)
-  return {
-    list: [...set.list, { id, kind: 'box', label: id, ...box, stats }],
-    next: { ...set.next, box: set.next.box + 1 },
-  }
-}
-
-export function relabel(set: ProbeSet, id: string, label: string): ProbeSet {
-  return { ...set, list: set.list.map((probe) => (probe.id === id ? { ...probe, label } : probe)) }
-}
-
-export function removeProbe(set: ProbeSet, id: string): ProbeSet {
-  return { ...set, list: set.list.filter((probe) => probe.id !== id) }
 }
 
 // the text a probe shows on the image
-export function probeText(grid: Grid, probe: Probe): string {
-  if (probe.kind === 'point') return `${probe.label}  ${fmt(probeTemp(grid, probe.x, probe.y), 1)} °C`
-  const { max, min, mean } = probe.stats
-  return `${probe.label}  max ${fmt(max, 1)}  min ${fmt(min, 1)}  avg ${fmt(mean, 1)} °C`
+export function pointText(grid: Grid, point: PointProbe): string {
+  return `${point.label}  ${fmt(probeTemp(grid, point.x, point.y), 1)} °C`
+}
+
+export function areaText(area: Mask): string {
+  if (!('mean' in area.stats)) return area.label
+  const { max, min, mean } = area.stats
+  return `${area.label}  max ${fmt(max, 1)}  min ${fmt(min, 1)}  avg ${fmt(mean, 1)} °C`
 }
 
 // ---- drawing ----
 
+// what gets drawn: the shown points and non-empty areas. activeArea is outlined in the accent color
+// (on screen only, while a probe tool is picked)
+export type ProbeMarks = {
+  points: PointProbe[]
+  areas: Mask[]
+  gridWidth: number
+  gridHeight: number
+  activeArea?: string | null
+}
+
+export function visibleProbes(set: ProbeSet): ProbeMarks {
+  return {
+    points: set.points.filter((point) => !set.hiddenPoints.includes(point.id)),
+    areas: set.areas.list.filter((area) => !set.areas.hidden.includes(area.id) && area.stats.n > 0),
+    gridWidth: set.areas.width,
+    gridHeight: set.areas.height,
+  }
+}
+
 export const HOT = '#ff5a4f'
 export const COLD = '#4fc3ff'
+const ACCENT = '#ff9f1c'
 const LABEL_TEXT = '#e6e6e6'
 const LABEL_BACK = 'rgba(0,0,0,.72)'
 
 // draws the probes onto a canvas covering the thermal frame (width x height canvas px)
-export function paintProbes(o: Context2d, grid: Grid, probes: Probe[], width: number, height: number, k: number) {
-  if (!probes.length) return
+export function paintProbes(o: Context2d, grid: Grid, marks: ProbeMarks, width: number, height: number, k: number) {
+  if (!marks.points.length && !marks.areas.length) return
   const sx = width / grid.width
   const sy = height / grid.height
   const cx = (x: number) => (x + 0.5) * sx
@@ -119,36 +102,40 @@ export function paintProbes(o: Context2d, grid: Grid, probes: Probe[], width: nu
   o.save()
   o.font = `${11 * k}px ui-monospace, Menlo, monospace`
   o.textBaseline = 'middle'
-  for (const probe of probes) {
-    if (probe.kind === 'point') {
-      const x = cx(probe.x)
-      const y = cy(probe.y)
-      const r = 6 * k
-      // dark halo for contrast on any palette
-      o.strokeStyle = '#000'
-      o.lineWidth = 3.5 * k
-      crosshair(o, x, y, r)
-      o.strokeStyle = '#fff'
-      o.lineWidth = 1.5 * k
-      crosshair(o, x, y, r)
-      label(o, x + 2.5 * r, y - 1.5 * r, probeText(grid, probe), k, width, height)
-    } else {
-      const x0 = probe.x0 * sx
-      const y0 = probe.y0 * sy
-      const w = (probe.x1 - probe.x0) * sx
-      const h = (probe.y1 - probe.y0) * sy
-      o.setLineDash([5 * k, 3 * k])
-      o.strokeStyle = '#000'
-      o.lineWidth = 3 * k
-      o.strokeRect(x0, y0, w, h)
-      o.strokeStyle = '#fff'
-      o.lineWidth = 1.5 * k
-      o.strokeRect(x0, y0, w, h)
-      o.setLineDash([])
-      triangle(o, cx(probe.stats.maxAt[0]), cy(probe.stats.maxAt[1]), HOT, -1, k)
-      triangle(o, cx(probe.stats.minAt[0]), cy(probe.stats.minAt[1]), COLD, 1, k)
-      label(o, x0, y0 - 10 * k, probeText(grid, probe), k, width, height)
+  for (const area of marks.areas) {
+    if (!('mean' in area.stats)) continue
+    const { segments, box } = outline(area.data, marks.gridWidth, marks.gridHeight)
+    const gx = width / marks.gridWidth
+    const gy = height / marks.gridHeight
+    o.beginPath()
+    for (let i = 0; i < segments.length; i += 4) {
+      o.moveTo(segments[i] * gx, segments[i + 1] * gy)
+      o.lineTo(segments[i + 2] * gx, segments[i + 3] * gy)
     }
+    o.setLineDash([5 * k, 3 * k])
+    o.strokeStyle = '#000'
+    o.lineWidth = 3 * k
+    o.stroke()
+    o.strokeStyle = area.id === marks.activeArea ? ACCENT : '#fff'
+    o.lineWidth = 1.5 * k
+    o.stroke()
+    o.setLineDash([])
+    triangle(o, cx(area.stats.maxAt[0]), cy(area.stats.maxAt[1]), HOT, -1, k)
+    triangle(o, cx(area.stats.minAt[0]), cy(area.stats.minAt[1]), COLD, 1, k)
+    if (box) label(o, box.x0 * gx, box.y0 * gy - 10 * k, areaText(area), k, width, height)
+  }
+  for (const point of marks.points) {
+    const x = cx(point.x)
+    const y = cy(point.y)
+    const r = 6 * k
+    // dark halo for contrast on any palette
+    o.strokeStyle = '#000'
+    o.lineWidth = 3.5 * k
+    crosshair(o, x, y, r)
+    o.strokeStyle = '#fff'
+    o.lineWidth = 1.5 * k
+    crosshair(o, x, y, r)
+    label(o, x + 2.5 * r, y - 1.5 * r, pointText(grid, point), k, width, height)
   }
   o.restore()
 }

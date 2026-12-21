@@ -31,11 +31,18 @@ export function sessionFor(id: string): ShotSession {
 export type ViewerPrefs = {
   showMasks: boolean
   showProbes: boolean
-  subtract: boolean // mask tools cut out instead of adding
+  subtract: boolean // mask shapes cut out instead of adding
+  probeSubtract: boolean // probe area shapes cut out instead of adding
   brushPx: number // thermal px
 }
 
-export const prefs: ViewerPrefs = { showMasks: true, showProbes: true, subtract: false, brushPx: 8 }
+export const prefs: ViewerPrefs = {
+  showMasks: true,
+  showProbes: true,
+  subtract: false,
+  probeSubtract: false,
+  brushPx: 8,
+}
 
 // ---- decoded frames: a few recent ones, so stepping back and forth doesn't re-decode ----
 

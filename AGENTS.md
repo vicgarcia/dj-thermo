@@ -57,6 +57,10 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
   fallback (~12 s embed). The page loads the model bytes through `readModel` (workers have no ipc)
   and transfers them in; the app warms it up when the viewer first opens. Pre/post-processing
   (stretch to 1024², ImageNet mean/std, bilinear mask upsample) is in `sam/model.ts`.
+- **Masks and probes draw the same way.** Both panels use `ToolControls` and `RegionItem`; shapes
+  (rect, polygon, brush for masks, auto) go into the selected item, add or subtract. Area probes
+  are a second `MaskSet` (ids A1, A2, ...) inside `ProbeSet`, so they reuse `commitRegion` and
+  `maskStats`; points stay a plain list. "Auto" in the UI is SAM in the code (`useSam`, `sam/`).
 - **Workers:** `rpc.ts` `expose()`/`wrap()`. Nothing is transferred unless wrapped in
   `transfer(value, list)`. Don't transfer a buffer the caller still uses (e.g. the viewer's temps).
 

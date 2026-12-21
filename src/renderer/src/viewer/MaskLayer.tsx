@@ -1,5 +1,5 @@
-// masks over the stage on the 2x mask grid: each mask's tint (cached until masks change), a pending
-// SAM mask, the shape being drawn and the SAM prompt
+// masks over the stage on the 2x mask grid: each mask's tint (cached until masks change), and for
+// either panel's tools the shape being drawn, a pending auto (SAM) mask and its prompt
 
 import { useMemo, useRef } from 'react'
 import type { SamBox } from '@shared/types.ts'
@@ -17,7 +17,7 @@ type Props = {
   draft: MaskDraft | null
   brushWidth: number // grid px
   subtract: boolean
-  sam: { prompt: SamPrompt; preview: Uint8Array | null; dragBox: SamBox | null } | null // when SAM is the tool
+  sam: { prompt: SamPrompt; preview: Uint8Array | null; dragBox: SamBox | null } | null // when auto is the tool
   displayWidth: number // css px, to keep lines a constant on-screen width
 }
 
