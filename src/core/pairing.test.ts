@@ -19,6 +19,15 @@ describe('parseDjiName', () => {
     })
   })
 
+  test('splits an M3T name, which has no suffix', () => {
+    expect(parseDjiName('DJI_20261022053139_0097_T.JPG')).toEqual({
+      timestamp: '20261022053139',
+      index: '0097',
+      letter: 'T',
+      suffix: '',
+    })
+  })
+
   test('accepts no suffix, no extension and any case', () => {
     expect(parseDjiName('DJI_20260920110418_0005_V.jpg')?.suffix).toBe('')
     expect(parseDjiName('DJI_20260920110418_0005_V')?.letter).toBe('V')

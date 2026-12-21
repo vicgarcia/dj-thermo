@@ -8,6 +8,8 @@ import {
   GOLDEN,
   goldenMeta,
   goldenTemps,
+  M3T_THERMAL_PATH,
+  M3T_VISUAL_PATH,
   readBytes,
   THERMAL_PATH,
   VISUAL_PATH,
@@ -174,5 +176,69 @@ describe('invalid input', () => {
 
   it('rejects garbage after SOI', () => {
     expect(() => decodeThermal(new Uint8Array([0xff, 0xd8, 0x12, 0x34]))).toThrow(/bad JPEG marker/)
+  })
+})
+
+// the Mavic 3T writes the same ThermalData (kelvin x 64) but keeps its measurement params only in the
+// APP4 block, and its visible thermal picture is 640x512 rather than 2x
+describe('M3T', () => {
+  const m3t = readBytes(M3T_THERMAL_PATH)
+
+  it('decodes the thermal frame to plausible temperatures', () => {
+    expect(isRadiometric(m3t)).toBe(true)
+    expect(isRadiometric(readBytes(M3T_VISUAL_PATH))).toBe(false)
+    const frame = decodeThermal(m3t)
+    expect([frame.width, frame.height]).toEqual([640, 512])
+    // a sunlit roof around 27 °C, late afternoon; a few metal vent pixels reflect the cold sky
+    const meanC = frame.temps.reduce((sum, t) => sum + t, 0) / frame.temps.length
+    expect(meanC).toBeGreaterThan(20)
+    expect(meanC).toBeLessThan(35)
+    expect(frame.minC).toBeGreaterThan(-20)
+    expect(frame.maxC).toBeLessThan(60)
+    const first = new DataView(thermalData(m3t).buffer, thermalData(m3t).byteOffset).getUint16(0, true)
+    expect(frame.temps[0]).toBeCloseTo(first / 64 - 273.15, 4)
+  })
+
+  it('reads the params from the APP4 block', () => {
+    const params = readParams(m3t)
+    expect(params.reflectedTempC).toBeCloseTo(25, 5)
+    expect(params.humidityPct).toBeCloseTo(50, 5)
+    expect(params.emissivity).toBeCloseTo(0.95, 6)
+    expect(params.distanceM).toBeCloseTo(9.27, 5)
+  })
+
+  it('reads the M4T APP4 block the same as its maker note', () => {
+    const segments = headerSegments(thermal).filter((s) => s.marker !== 0xe1)
+    // without the EXIF block only APP4 is left to read
+    const app4Only = concat([
+      new Uint8Array([0xff, 0xd8]),
+      ...segments.map((s) => thermal.subarray(s.start, s.end)),
+      thermal.subarray(jpegLayout(thermal).head, jpegLayout(thermal).end),
+    ])
+    const fromApp4 = readParams(app4Only)
+    const fromNote = readParams(thermal)
+    // APP4 keeps the reflected temperature at a coarser step (29.125 against 29.12)
+    expect(fromApp4.reflectedTempC).toBeCloseTo(fromNote.reflectedTempC!, 1)
+    expect(fromApp4.humidityPct).toBeCloseTo(fromNote.humidityPct!, 4)
+    expect(fromApp4.emissivity).toBeCloseTo(fromNote.emissivity!, 6)
+    expect(fromApp4.distanceM).toBeCloseTo(fromNote.distanceM!, 4)
+  })
+
+  it('reads the exif both frames need', () => {
+    const t = readExif(m3t)
+    const v = readExif(readBytes(M3T_VISUAL_PATH))
+    expect([t.model, v.model]).toEqual(['M3T', 'M3T'])
+    expect([t.pictureWidth, t.pictureHeight]).toEqual([640, 512])
+    expect([v.pictureWidth, v.pictureHeight]).toEqual([4000, 3000])
+    expect([t.focalLength35mm, v.focalLength35mm]).toEqual([40, 24])
+  })
+
+  it('round-trips through a derived R-JPEG', () => {
+    const { head, end } = jpegLayout(m3t)
+    const picture = concat([new Uint8Array([0xff, 0xd8]), m3t.subarray(head, end)])
+    const derived = derivedRjpeg(m3t, picture)
+    expect(decodeThermal(derived).temps).toEqual(decodeThermal(m3t).temps)
+    expect(readParams(derived)).toEqual(readParams(m3t))
+    expect(readExif(derived).model).toBe('M3T')
   })
 })

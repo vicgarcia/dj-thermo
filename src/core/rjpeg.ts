@@ -40,7 +40,8 @@ import {
   writeTiff,
 } from './tiff.ts'
 
-// M4T native thermal sensor resolution (the visible JPEG is a 2x upscale)
+// native thermal sensor resolution of the M4T and M3T (the M4T's visible JPEG is a 2x upscale, the
+// M3T's is the same size)
 export const THERMAL_WIDTH = 640
 export const THERMAL_HEIGHT = 512
 const THERMAL_BYTES = THERMAL_WIDTH * THERMAL_HEIGHT * 2
@@ -49,7 +50,17 @@ const THERMAL_BYTES = THERMAL_WIDTH * THERMAL_HEIGHT * 2
 const COUNTS_PER_KELVIN = 64
 const KELVIN_OFFSET = 273.15
 
-// DJI maker note tags (undocumented; meanings inferred, all float32)
+// DJI's thermal params block (APP4) starts with this magic; both the M4T and M3T write it. the
+// params follow as little-endian float32 (layout as exiftool's DJI ThermalParams2)
+const PARAMS_MAGIC = [0xff, 0xd2, 0xd1, 0xff, 0x69, 0x69, 0x72, 0x70] // ....iirp
+const PARAMS_DISTANCE_OFFSET = 36
+const PARAMS_EMISSIVITY_OFFSET = 40
+const PARAMS_HUMIDITY_OFFSET = 44 // a fraction, 0.5 = 50%
+const PARAMS_REFLECTED_OFFSET = 48
+const PARAMS_BYTES = 52
+
+// DJI maker note tags (undocumented; meanings inferred, all float32). the M4T writes them; the M3T's
+// maker note is only the text "DJI MakerNotes", so its params come from the APP4 block
 const TAG_REFLECTED_TEMP = 0x2002
 const TAG_HUMIDITY = 0x2003
 const TAG_EMISSIVITY = 0x2004
@@ -94,7 +105,37 @@ const NO_PARAMS: ThermalParams = {
   distanceM: null,
 }
 
+// measurement params from the maker note, filling any it lacks from the APP4 block
 function paramsFromSegments(segments: Segment[]): ThermalParams {
+  const note = makerNoteParams(segments)
+  const block = app4Params(segments)
+  return {
+    reflectedTempC: note.reflectedTempC ?? block.reflectedTempC,
+    humidityPct: note.humidityPct ?? block.humidityPct,
+    emissivity: note.emissivity ?? block.emissivity,
+    distanceM: note.distanceM ?? block.distanceM,
+  }
+}
+
+function app4Params(segments: Segment[]): ThermalParams {
+  const payload = segments.find((s) => s.marker === APP4)?.payload
+  if (!payload || payload.length < PARAMS_BYTES) return { ...NO_PARAMS }
+  if (PARAMS_MAGIC.some((byte, i) => payload[i] !== byte)) return { ...NO_PARAMS }
+  const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength)
+  const value = (offset: number) => {
+    const number = view.getFloat32(offset, true)
+    return Number.isFinite(number) ? number : null
+  }
+  const humidity = value(PARAMS_HUMIDITY_OFFSET)
+  return {
+    reflectedTempC: value(PARAMS_REFLECTED_OFFSET),
+    humidityPct: humidity === null ? null : humidity * 100,
+    emissivity: value(PARAMS_EMISSIVITY_OFFSET),
+    distanceM: value(PARAMS_DISTANCE_OFFSET),
+  }
+}
+
+function makerNoteParams(segments: Segment[]): ThermalParams {
   const exif = exifFromSegments(segments)
   const note = exif?.exifIfd?.entries.get(TAG_MAKER_NOTE)?.value
   if (!note) return { ...NO_PARAMS }
@@ -115,7 +156,8 @@ function paramsFromSegments(segments: Segment[]): ThermalParams {
   }
 }
 
-// measurement params from the DJI maker note. nulls when the file has no DJI maker note
+// measurement params from the DJI maker note (M4T) or the APP4 params block (M3T). nulls when the
+// file has neither
 export function readParams(jpeg: Uint8Array): ThermalParams {
   return paramsFromSegments(headerSegments(jpeg))
 }

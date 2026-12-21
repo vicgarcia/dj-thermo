@@ -1,6 +1,6 @@
 # dj-thermo
 
-Desktop app (Electron, macOS arm64) for DJI radiometric thermal images (M4T R-JPEGs). Open one
+Desktop app (Electron, macOS arm64) for DJI radiometric thermal images (Matrice 4T and Mavic 3T R-JPEGs). Open one
 image, a thermal + visual pair, or a whole folder; browse a grid of rendered thumbnails; open a
 shot to set display mode, thresholds, palette, visual underlay, masks (including Segment Anything)
 and probes; export PNG or R-JPEG. It replaces the dji-thermal web viewer (`../dji-thermal`,
@@ -82,10 +82,14 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
 
 ## Gotchas
 
-- ThermalData is the APP3 segment payloads joined in order: 640x512 little-endian uint16, counts / 64 − 273.15 = °C.
-- Measurement params are undecoded DJI MakerNote tags 0x2002–0x2005 (reflected °C, humidity %,
-  emissivity, distance m). Meanings are inferred, not documented.
-- The M4T thermal R-JPEG's visible picture is 1280x1024 (2x the data); derived R-JPEGs keep that size.
+- ThermalData is the APP3 segment payloads joined in order: 640x512 little-endian uint16, counts / 64 − 273.15 = °C,
+  on both the M4T and M3T.
+- Measurement params: the M4T writes undecoded DJI MakerNote tags 0x2002–0x2005 (reflected °C,
+  humidity %, emissivity, distance m; meanings inferred, not documented). The M3T's maker note is
+  only text, so `readParams` falls back to the APP4 block (`....iirp` magic, float32 at bytes
+  36–48, humidity as a fraction), which both cameras write.
+- The thermal R-JPEG's visible picture is 1280x1024 on the M4T (2x the data) and 640x512 on the
+  M3T; derived R-JPEGs keep the original's size. Wide frames are 8064x6048 (M4T) and 4000x3000 (M3T).
 - New sample images must be scrubbed before committing: GPS (EXIF and XMP), XMP LRF target, and the
   serials in EXIF, XMP and the APP7 DJI-DBG block.
 - The sandboxed preload must be one CommonJS file (`out/preload/index.cjs`); the main process is ESM,

@@ -1,6 +1,6 @@
 # dj-thermo
 
-Desktop viewer for DJI radiometric thermal images (M4T R-JPEGs): open an image, a thermal +
+Desktop viewer for DJI radiometric thermal images (Matrice 4T and Mavic 3T R-JPEGs): open an image, a thermal +
 visual pair, or a whole folder, adjust how temperatures render, mask and probe regions, and export
 PNG or R-JPEG. Everything runs locally in the app, including Segment Anything masks.
 
