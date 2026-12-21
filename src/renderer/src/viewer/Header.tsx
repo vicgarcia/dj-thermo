@@ -1,6 +1,6 @@
 // the row at the top of the stage column, styled like the grid's. a single opened image shows its
-// name and a way back to the start page; a shot from a folder shows back to the grid, the position
-// in the scan and previous / next
+// name and a way back to the start page; a shot from a folder shows back to the grid and its name,
+// with the position in the scan and previous / next on the right
 
 import type { Shot } from '@shared/types.ts'
 import { useStore } from '../state.tsx'
@@ -41,10 +41,13 @@ export function Header({ shot }: { shot: Shot }) {
           <path d="M10 3.5 5.5 8l4.5 4.5" />
         </svg>
       </button>
+      <span className="main-bar-name" title={shot.thermal.path}>
+        {shot.thermal.name}
+      </span>
+      <span className="bar-spacer" />
       <span className="viewer-position">
         {at + 1} / {shots.length}
       </span>
-      <span className="bar-spacer" />
       <div className="viewer-steps">
         <button
           className="icon-button"
