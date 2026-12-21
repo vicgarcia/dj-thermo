@@ -95,7 +95,19 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
     gridWidth: masks.width,
     gridHeight: masks.height,
     active: tool?.tool === 'auto',
+    source: ui.autoSource,
   })
+
+  // while auto is picked the stage shows only the image being segmented, until the selection is
+  // accepted (which puts the tool down) or the tool is put down
+  const autoView = tool?.tool === 'auto' ? (ui.autoSource === 'visual' && underlay ? 'visual' : 'thermal') : null
+  let stageUnderlay = underlayShown ? underlay.bitmap : null
+  if (autoView === 'thermal') stageUnderlay = null
+  else if (autoView === 'visual') stageUnderlay = underlay!.bitmap
+  const stageSettings = useMemo<RenderSettings>(
+    () => (autoView === 'thermal' && effective.outside === 'clear' ? { ...effective, outside: 'gray' } : effective),
+    [autoView, effective],
+  )
 
   // shapes go into the selected mask or area probe, whichever panel's tool is picked
   const toolKind = tool?.kind ?? 'mask'
@@ -110,8 +122,10 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
   )
 
   const samAccept = useCallback(() => {
-    if (samControl.preview) onRegion(samControl.preview, subtract)
+    if (!samControl.preview) return
+    onRegion(samControl.preview, subtract)
     samControl.clear()
+    setTool(null)
   }, [samControl, onRegion, subtract])
 
   const shownProbes = useMemo<ProbeMarks>(() => visibleProbes(probes), [probes])
@@ -161,10 +175,11 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
         {header}
         <Stage
           frame={frame}
-          settings={effective}
+          settings={stageSettings}
           selection={selection}
           stats={stats}
-          underlay={underlayShown ? underlay.bitmap : null}
+          underlay={stageUnderlay}
+          thermalHidden={autoView === 'visual'}
           masks={masks}
           showMasks={ui.showMasks}
           probes={stageProbes}
@@ -190,6 +205,7 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
           tool={tool}
           prefs={ui}
           sam={samControl}
+          hasVisual={underlay !== null}
           onTool={setTool}
           onPrefs={setPrefs}
           onMasks={editMasks}
@@ -201,6 +217,7 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
           tool={tool}
           prefs={ui}
           sam={samControl}
+          hasVisual={underlay !== null}
           onTool={setTool}
           onPrefs={setPrefs}
           onProbes={setProbes}

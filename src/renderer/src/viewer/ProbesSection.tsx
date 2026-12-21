@@ -25,13 +25,15 @@ type Props = {
   tool: ActiveTool
   prefs: ViewerPrefs
   sam: SamControl
+  hasVisual: boolean // an aligned visual is available to segment
   onTool: (tool: ActiveTool) => void
   onPrefs: (patch: Partial<ViewerPrefs>) => void
   onProbes: (probes: ProbeSet) => void
   onSamAccept: () => void
 }
 
-export function ProbesSection({ frame, probes, tool, prefs, sam, onTool, onPrefs, onProbes, onSamAccept }: Props) {
+export function ProbesSection(props: Props) {
+  const { frame, probes, tool, prefs, sam, hasVisual, onTool, onPrefs, onProbes, onSamAccept } = props
   const current = tool?.kind === 'probe' ? tool.tool : null
   const { areas } = probes
   const editAreas = (next: typeof areas) => onProbes({ ...probes, areas: next })
@@ -45,6 +47,9 @@ export function ProbesSection({ frame, probes, tool, prefs, sam, onTool, onPrefs
         subtract={prefs.probeSubtract}
         brushPx={prefs.brushPx}
         sam={sam}
+        autoSource={prefs.autoSource}
+        hasVisual={hasVisual}
+        onAutoSource={(autoSource) => onPrefs({ autoSource })}
         onTool={(next) => onTool(next ? { kind: 'probe', tool: next } : null)}
         onSubtract={(probeSubtract) => onPrefs({ probeSubtract })}
         onBrushPx={(brushPx) => onPrefs({ brushPx })}

@@ -8,6 +8,7 @@ import { nominalScale } from '@core/align.ts'
 import { alignWorker, decodeWorker } from '../workers/clients.ts'
 import type { MaskSet } from './masks.ts'
 import type { ProbeSet } from './probes.ts'
+import type { AutoSource } from './useSam.ts'
 
 export type ShotSession = {
   masks: MaskSet | null // null until the frame size is known
@@ -34,6 +35,7 @@ export type ViewerPrefs = {
   subtract: boolean // mask shapes cut out instead of adding
   probeSubtract: boolean // probe area shapes cut out instead of adding
   brushPx: number // thermal px
+  autoSource: AutoSource // the image auto segments (and shows while picked)
 }
 
 export const prefs: ViewerPrefs = {
@@ -42,6 +44,7 @@ export const prefs: ViewerPrefs = {
   subtract: false,
   probeSubtract: false,
   brushPx: 8,
+  autoSource: 'visual',
 }
 
 // ---- decoded frames: a few recent ones, so stepping back and forth doesn't re-decode ----

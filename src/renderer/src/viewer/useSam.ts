@@ -1,6 +1,6 @@
-// segment anything for the mask tool. embeds the image SAM should see once per shot (the aligned
-// visual when the underlay is available, else a grayscale render of the temperatures), then
-// predicts a mask per click or box. ports samEnsure / samPredict from the old masks.js
+// segment anything for the auto tool of both panels. embeds the image picked to segment once per
+// shot and source (the aligned visual, or a grayscale render of the temperatures), then predicts a
+// mask per click or box. ports samEnsure / samPredict from the old masks.js
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SamBackend, SamBox, SamEmbedResult, SamPoint, ThermalFrame } from '@shared/types.ts'
@@ -9,7 +9,7 @@ import { resampleMask, thermalGrayRgba } from './masks.ts'
 
 export type SamPrompt = { points: SamPoint[]; box: SamBox | null } // grid px
 
-type Source = 'visual' | 'thermal'
+export type AutoSource = 'visual' | 'thermal'
 type Embedding = { key: string; result: SamEmbedResult }
 
 // embeddings by "<shot id>|<source>", for the session (sam's own cache may evict them: predict then
@@ -43,10 +43,11 @@ type Input = {
   visual: ImageBitmap | null // the aligned underlay, at grid size
   gridWidth: number
   gridHeight: number
-  active: boolean // the SAM tool is selected
+  active: boolean // an auto tool is picked
+  source: AutoSource // what to segment; thermal when there is no visual
 }
 
-async function sourceBitmap(input: Input, source: Source): Promise<ImageBitmap> {
+async function sourceBitmap(input: Input, source: AutoSource): Promise<ImageBitmap> {
   // a copy: the sam client may transfer what it's given, and the underlay must stay drawable
   if (source === 'visual') return createImageBitmap(input.visual!)
   const { frame } = input
@@ -67,7 +68,7 @@ export function useSam(input: Input): SamControl {
   const inputRef = useRef(input)
   inputRef.current = input
   const seq = useRef(0)
-  const source: Source = input.visual ? 'visual' : 'thermal'
+  const source: AutoSource = input.source === 'visual' && input.visual ? 'visual' : 'thermal'
 
   // poll until the model is ready or reports an error
   useEffect(() => {
@@ -205,6 +206,9 @@ export function useSam(input: Input): SamControl {
     setPrompt(EMPTY_PROMPT)
     setPreview(null)
   }, [])
+
+  // a prompt placed on one image means nothing on the other
+  useEffect(() => clear(), [source, clear])
 
   return { ready, status, prompt, preview, addPoint, setBox, clear }
 }

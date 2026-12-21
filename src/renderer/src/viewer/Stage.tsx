@@ -27,6 +27,7 @@ type Props = {
   selection: Selection
   stats: SelectionStats
   underlay: ImageBitmap | null // null when not shown
+  thermalHidden: boolean // only the underlay shows (auto segmenting the visual)
   masks: MaskSet
   showMasks: boolean
   probes: ProbeMarks
@@ -198,13 +199,15 @@ export function Stage(props: Props) {
         }}
       >
         {props.underlay && <UnderlayLayer bitmap={props.underlay} />}
-        <ThermalLayer
-          frame={frame}
-          settings={props.settings}
-          selection={props.selection}
-          stats={props.stats}
-          opacity={props.underlay ? props.settings.thermalOpacity : 1}
-        />
+        {!props.thermalHidden && (
+          <ThermalLayer
+            frame={frame}
+            settings={props.settings}
+            selection={props.selection}
+            stats={props.stats}
+            opacity={props.underlay ? props.settings.thermalOpacity : 1}
+          />
+        )}
         <MaskLayer
           masks={masks}
           show={props.showMasks}
@@ -221,7 +224,9 @@ export function Stage(props: Props) {
           width={size.width}
           height={size.height}
         />
-        <LegendLayer settings={props.settings} stats={props.stats} width={size.width} height={size.height} />
+        {!props.thermalHidden && (
+          <LegendLayer settings={props.settings} stats={props.stats} width={size.width} height={size.height} />
+        )}
       </div>
       <div className="readout" data-testid="readout" ref={readout} />
     </div>

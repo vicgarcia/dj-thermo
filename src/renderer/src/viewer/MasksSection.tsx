@@ -14,13 +14,14 @@ type Props = {
   tool: ActiveTool
   prefs: ViewerPrefs
   sam: SamControl
+  hasVisual: boolean // an aligned visual is available to segment
   onTool: (tool: ActiveTool) => void
   onPrefs: (patch: Partial<ViewerPrefs>) => void
   onMasks: (masks: MaskSet) => void
   onSamAccept: () => void
 }
 
-export function MasksSection({ masks, tool, prefs, sam, onTool, onPrefs, onMasks, onSamAccept }: Props) {
+export function MasksSection({ masks, tool, prefs, sam, hasVisual, onTool, onPrefs, onMasks, onSamAccept }: Props) {
   const current = tool?.kind === 'mask' ? tool.tool : null
 
   return (
@@ -32,6 +33,9 @@ export function MasksSection({ masks, tool, prefs, sam, onTool, onPrefs, onMasks
         subtract={prefs.subtract}
         brushPx={prefs.brushPx}
         sam={sam}
+        autoSource={prefs.autoSource}
+        hasVisual={hasVisual}
+        onAutoSource={(autoSource) => onPrefs({ autoSource })}
         onTool={(next) => onTool(next ? { kind: 'mask', tool: next } : null)}
         onSubtract={(subtract) => onPrefs({ subtract })}
         onBrushPx={(brushPx) => onPrefs({ brushPx })}

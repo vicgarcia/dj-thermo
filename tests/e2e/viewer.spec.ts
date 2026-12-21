@@ -163,6 +163,14 @@ test('auto segments a clicked object into the selected mask and area probe, or s
     return
   }
   await button.click()
+  // segmenting the visual shows only the visual; the thermal source shows only the thermal render
+  const masksPanel = panel(page, 'Masks')
+  await masksPanel.getByRole('radio', { name: 'Thermal' }).click()
+  await expect(page.locator('.layer.underlay')).toHaveCount(0)
+  await expect(page.locator('.layer.thermal')).toHaveCount(1)
+  await masksPanel.getByRole('radio', { name: 'Visual' }).click()
+  await expect(page.locator('.layer.thermal')).toHaveCount(0)
+  await expect(page.locator('.layer.underlay')).toHaveCount(1)
   const box = (await page.getByTestId('frame').boundingBox())!
   // a spot on the warm roof
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.15)
@@ -174,9 +182,10 @@ test('auto segments a clicked object into the selected mask and area probe, or s
   await page.screenshot({ path: join(SHOTS, 'viewer-sam.png') })
   const before = await page.locator('li[data-mask].active .hint').textContent()
   await page.keyboard.press('Enter')
-  // accepted into the active mask: its pixel count grows
+  // accepted into the active mask: its pixel count grows, and the full view comes back
   await expect(page.locator('li[data-mask].active .hint')).not.toHaveText(before!)
-  await page.keyboard.press('Escape')
+  await expect(page.locator('.layer.thermal')).toHaveCount(1)
+  await expect(button).not.toHaveClass(/on/)
   // the same click with the probes' Auto becomes an area probe with readings
   await panel(page, 'Probes').getByRole('button', { name: 'New probe' }).click()
   await panel(page, 'Probes').getByRole('button', { name: 'Auto', exact: true }).click()

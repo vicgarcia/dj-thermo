@@ -2,7 +2,7 @@
 // the picked tool, the brush size (masks) and the auto (segment anything) status and buttons
 
 import { TOOL_INFO, TOOL_LABELS, type AnyTool } from './tools.ts'
-import type { SamControl } from './useSam.ts'
+import type { AutoSource, SamControl } from './useSam.ts'
 
 const BRUSH_MIN_PX = 1
 const BRUSH_MAX_PX = 40
@@ -14,7 +14,10 @@ type Props<T extends AnyTool> = {
   subtract: boolean
   brushPx: number
   sam: SamControl
+  autoSource: AutoSource
+  hasVisual: boolean
   onTool: (tool: T | null) => void
+  onAutoSource: (source: AutoSource) => void
   onSubtract: (subtract: boolean) => void
   onBrushPx: (brushPx: number) => void
   onSamAccept: () => void
@@ -70,6 +73,26 @@ export function ToolControls<T extends AnyTool>(props: Props<T>) {
           />
         </>
       )}
+      {current === 'auto' && (
+        <div className="auto-source">
+          <span>Segment on</span>
+          <span className="seg" role="radiogroup" aria-label="Segment on">
+            {(['thermal', 'visual'] as const).map((source) => (
+              <button
+                key={source}
+                role="radio"
+                aria-checked={autoSource(props) === source}
+                className={autoSource(props) === source ? 'on' : ''}
+                disabled={source === 'visual' && !props.hasVisual}
+                title={source === 'visual' && !props.hasVisual ? 'No visual image loaded' : undefined}
+                onClick={() => props.onAutoSource(source)}
+              >
+                {source === 'thermal' ? 'Thermal' : 'Visual'}
+              </button>
+            ))}
+          </span>
+        </div>
+      )}
       {(current === 'auto' || !sam.ready) && (
         <p className="hint" data-testid="sam-status">
           {sam.status}
@@ -85,4 +108,9 @@ export function ToolControls<T extends AnyTool>(props: Props<T>) {
       )}
     </>
   )
+}
+
+// the visual can't be segmented when there is none
+function autoSource(props: { autoSource: AutoSource; hasVisual: boolean }): AutoSource {
+  return props.autoSource === 'visual' && props.hasVisual ? 'visual' : 'thermal'
 }

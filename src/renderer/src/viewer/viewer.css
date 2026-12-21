@@ -156,6 +156,7 @@
 .viewer-panel .band-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 
 /* item lists (masks, probes) */
+.viewer-panel .auto-source { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
 .viewer-panel .items { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .viewer-panel .items li { border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; background: var(--bg); }
 .viewer-panel .items li.selectable { cursor: pointer; }
