@@ -60,181 +60,184 @@ export function BatchPanel({ source, sourceLabel, targetCount, targetLabel, expo
 
   const band = draft.band
   return (
-    <aside className="batch">
-      <header className="batch-head">
-        <h2>Batch settings</h2>
-        <span className="batch-source" title="the panel starts from these settings">
-          {dirty ? 'edited' : `from ${sourceLabel}`}
-        </span>
-      </header>
-
-      <div className="field">
-        <span>Mode</span>
-        <div className="seg" role="radiogroup" aria-label="Mode">
-          {(Object.keys(MODE_LABELS) as RenderMode[]).map((mode) => (
-            <button
-              key={mode}
-              role="radio"
-              aria-checked={draft.mode === mode}
-              className={draft.mode === mode ? 'on' : ''}
-              onClick={() => edit({ mode })}
-            >
-              {MODE_LABELS[mode]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {draft.mode === 'iso' && (
-        <label className="field inline">
-          <span>Isotherm step</span>
-          <span className="unit-input">
-            <input
-              type="number"
-              min={MIN_STEP_C}
-              step={0.5}
-              value={draft.stepC}
-              onChange={(event) => edit({ stepC: Math.max(MIN_STEP_C, Number(event.target.value) || 1) })}
-            />
-            °C
+    <aside className="batch side">
+      <section className="panel" data-section="Batch settings">
+        <header className="batch-head">
+          <h2>Batch settings</h2>
+          <span className="batch-source" title="the panel starts from these settings">
+            {dirty ? 'edited' : `from ${sourceLabel}`}
           </span>
-        </label>
-      )}
+        </header>
 
-      <label className="field">
-        <span>Palette</span>
-        <select
-          aria-label="Palette"
-          value={draft.palette}
-          onChange={(event) => edit({ palette: event.target.value as PaletteName })}
-        >
-          {(Object.keys(PALETTE_LABELS) as PaletteName[]).map((name) => (
-            <option key={name} value={name}>
-              {PALETTE_LABELS[name]}
-            </option>
-          ))}
-        </select>
-        <div className="swatch-bar" style={{ background: swatch(draft.palette) }} />
-      </label>
-
-      <div className="field">
-        <span>Band</span>
-        <div className="seg" role="radiogroup" aria-label="Band">
-          <button
-            role="radio"
-            aria-checked={band.kind === 'auto'}
-            className={band.kind === 'auto' ? 'on' : ''}
-            onClick={() => setBand({ kind: 'auto' })}
-          >
-            Auto per image
-          </button>
-          <button
-            role="radio"
-            aria-checked={band.kind === 'fixed'}
-            className={band.kind === 'fixed' ? 'on' : ''}
-            onClick={() => band.kind !== 'fixed' && setBand({ kind: 'fixed', ...DEFAULT_FIXED_BAND })}
-          >
-            Fixed
-          </button>
-        </div>
-        {band.kind === 'fixed' && (
-          <div className="band-inputs">
-            <label className="unit-input">
-              <input
-                type="number"
-                aria-label="Band low"
-                step={0.5}
-                value={band.lo}
-                onChange={(event) => setBand({ ...band, lo: Number(event.target.value) })}
-              />
-              °C
-            </label>
-            <span className="hint">to</span>
-            <label className="unit-input">
-              <input
-                type="number"
-                aria-label="Band high"
-                step={0.5}
-                value={band.hi}
-                onChange={(event) => setBand({ ...band, hi: Number(event.target.value) })}
-              />
-              °C
-            </label>
+        <div className="field">
+          <span>Mode</span>
+          <div className="seg" role="radiogroup" aria-label="Mode">
+            {(Object.keys(MODE_LABELS) as RenderMode[]).map((mode) => (
+              <button
+                key={mode}
+                role="radio"
+                aria-checked={draft.mode === mode}
+                className={draft.mode === mode ? 'on' : ''}
+                onClick={() => edit({ mode })}
+              >
+                {MODE_LABELS[mode]}
+              </button>
+            ))}
           </div>
+        </div>
+
+        {draft.mode === 'iso' && (
+          <label className="field inline">
+            <span>Isotherm step</span>
+            <span className="unit-input">
+              <input
+                type="number"
+                min={MIN_STEP_C}
+                step={0.5}
+                value={draft.stepC}
+                onChange={(event) => edit({ stepC: Math.max(MIN_STEP_C, Number(event.target.value) || 1) })}
+              />
+              °C
+            </span>
+          </label>
         )}
-        <p className="hint">
-          {band.kind === 'fixed'
-            ? 'The same band on every shot makes them comparable.'
-            : 'Each shot uses its own full range.'}
-        </p>
-      </div>
 
-      <label className="field">
-        <span>Out of band</span>
-        <select
-          aria-label="Out of band"
-          value={draft.outside}
-          onChange={(event) => edit({ outside: event.target.value as OutsideStyle })}
-        >
-          {(Object.keys(OUTSIDE_LABELS) as OutsideStyle[]).map((style) => (
-            <option key={style} value={style}>
-              {OUTSIDE_LABELS[style]}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label className="check">
-        <input type="checkbox" checked={draft.legend} onChange={(event) => edit({ legend: event.target.checked })} />
-        Legend in exports
-      </label>
-
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={draft.underlay}
-          onChange={(event) => edit({ underlay: event.target.checked })}
-        />
-        Visual underlay (shots with T+V)
-      </label>
-      {draft.underlay && (
-        <label className="field inline">
-          <span>Thermal opacity</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(draft.thermalOpacity * 100)}
-            onChange={(event) => edit({ thermalOpacity: Number(event.target.value) / 100 })}
-          />
-          <span className="mono">{Math.round(draft.thermalOpacity * 100)}%</span>
-        </label>
-      )}
-
-      <div className="batch-actions">
-        <button className="accent" disabled={!targetCount} onClick={apply}>
-          Apply to {targetLabel}
-        </button>
-        {dirty && (
-          <button
-            className="ghost"
-            onClick={() => {
-              setDirty(false)
-              setDraft(source)
-            }}
+        <label className="field">
+          <span>Palette</span>
+          <select
+            aria-label="Palette"
+            value={draft.palette}
+            onChange={(event) => edit({ palette: event.target.value as PaletteName })}
           >
-            Reset
-          </button>
-        )}
-      </div>
-      {applied && <p className="hint applied">Applied. Thumbnails update as they render.</p>}
-      <p className="hint">Thumbnails show the thermal render only; underlay and legend go into exports.</p>
+            {(Object.keys(PALETTE_LABELS) as PaletteName[]).map((name) => (
+              <option key={name} value={name}>
+                {PALETTE_LABELS[name]}
+              </option>
+            ))}
+          </select>
+          <div className="swatch-bar" style={{ background: swatch(draft.palette) }} />
+        </label>
 
-      <div className="batch-export">
+        <div className="field">
+          <span>Band</span>
+          <div className="seg" role="radiogroup" aria-label="Band">
+            <button
+              role="radio"
+              aria-checked={band.kind === 'auto'}
+              className={band.kind === 'auto' ? 'on' : ''}
+              onClick={() => setBand({ kind: 'auto' })}
+            >
+              Auto per image
+            </button>
+            <button
+              role="radio"
+              aria-checked={band.kind === 'fixed'}
+              className={band.kind === 'fixed' ? 'on' : ''}
+              onClick={() => band.kind !== 'fixed' && setBand({ kind: 'fixed', ...DEFAULT_FIXED_BAND })}
+            >
+              Fixed
+            </button>
+          </div>
+          {band.kind === 'fixed' && (
+            <div className="band-inputs">
+              <label className="unit-input">
+                <input
+                  type="number"
+                  aria-label="Band low"
+                  step={0.5}
+                  value={band.lo}
+                  onChange={(event) => setBand({ ...band, lo: Number(event.target.value) })}
+                />
+                °C
+              </label>
+              <span className="hint">to</span>
+              <label className="unit-input">
+                <input
+                  type="number"
+                  aria-label="Band high"
+                  step={0.5}
+                  value={band.hi}
+                  onChange={(event) => setBand({ ...band, hi: Number(event.target.value) })}
+                />
+                °C
+              </label>
+            </div>
+          )}
+          <p className="hint">
+            {band.kind === 'fixed'
+              ? 'The same band on every shot makes them comparable.'
+              : 'Each shot uses its own full range.'}
+          </p>
+        </div>
+
+        <label className="field">
+          <span>Out of band</span>
+          <select
+            aria-label="Out of band"
+            value={draft.outside}
+            onChange={(event) => edit({ outside: event.target.value as OutsideStyle })}
+          >
+            {(Object.keys(OUTSIDE_LABELS) as OutsideStyle[]).map((style) => (
+              <option key={style} value={style}>
+                {OUTSIDE_LABELS[style]}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="check">
+          <input type="checkbox" checked={draft.legend} onChange={(event) => edit({ legend: event.target.checked })} />
+          Legend in exports
+        </label>
+
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={draft.underlay}
+            onChange={(event) => edit({ underlay: event.target.checked })}
+          />
+          Visual underlay (shots with T+V)
+        </label>
+        {draft.underlay && (
+          <label className="field inline">
+            <span>Thermal opacity</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(draft.thermalOpacity * 100)}
+              onChange={(event) => edit({ thermalOpacity: Number(event.target.value) / 100 })}
+            />
+            <span className="mono">{Math.round(draft.thermalOpacity * 100)}%</span>
+          </label>
+        )}
+
+        <div className="batch-actions">
+          <button className="accent" disabled={!targetCount} onClick={apply}>
+            Apply to {targetLabel}
+          </button>
+          {dirty && (
+            <button
+              className="ghost"
+              onClick={() => {
+                setDirty(false)
+                setDraft(source)
+              }}
+            >
+              Reset
+            </button>
+          )}
+        </div>
+        {applied && <p className="hint applied">Applied. Thumbnails update as they render.</p>}
+        <p className="hint">Thumbnails show the thermal render only; underlay and legend go into exports.</p>
+      </section>
+
+      <section className="panel batch-export" data-section="Export">
+        <h2>Export</h2>
         <button className="accent" onClick={onExport} disabled={!targetCount} title="Export (⌘E)">
           Export {exportLabel}…
         </button>
-      </div>
+      </section>
     </aside>
   )
 }

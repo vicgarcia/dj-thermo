@@ -7,6 +7,8 @@
   --text: #e6e6e6;
   --muted: #8a8a8a;
   --accent: #ff9f1c;
+  /* the right-hand sidebar of the grid and the viewer */
+  --sidebar-width: 340px;
   font: 13px/1.4 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
 }
 
@@ -38,6 +40,19 @@ button {
   cursor: pointer;
 }
 button:hover { border-color: var(--muted); }
+
+/* the sidebar of the grid and the viewer: a column of panels with small uppercase headings; the
+   viewer's headings collapse their panel (role=button) */
+.side .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+.side h2 {
+  margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); display: flex; align-items: center; justify-content: space-between; user-select: none;
+}
+.side h2[role=button] { cursor: pointer; }
+.side h2[role=button]:hover, .side h2[role=button]:focus-visible { color: var(--text); outline: none; }
+.side h2 svg { width: 12px; height: 12px; transition: transform .15s; }
+.side .collapsed h2 { margin-bottom: 0; }
+.side .collapsed h2 svg { transform: rotate(-90deg); }
 
 .row { display: flex; gap: 8px; align-items: center; }
 .hint { color: var(--muted); }

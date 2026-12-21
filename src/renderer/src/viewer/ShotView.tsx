@@ -194,7 +194,7 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
           onToolOff={() => setTool(null)}
         />
       </div>
-      <aside className="viewer-panel">
+      <aside className="viewer-panel side">
         <ImageSection shot={shot} frame={frame} />
         <ModeSection settings={settings} onMode={setMode} onStep={(stepC) => update({ stepC })} />
         <ThresholdsSection settings={effective} stats={stats} band={band} onBand={(next) => update({ band: next })} />
