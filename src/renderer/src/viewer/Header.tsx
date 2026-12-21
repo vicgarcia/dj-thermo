@@ -1,5 +1,6 @@
-// the row at the top of the stage column: back to the grid, the position in the scan and previous /
-// next. a single shot has none of these, so it gets no row. the file name is in the Image panel
+// the row at the top of the stage column, styled like the grid's. a single opened image shows its
+// name and a way back to the start page; a shot from a folder shows back to the grid, the position
+// in the scan and previous / next
 
 import type { Shot } from '@shared/types.ts'
 import { useStore } from '../state.tsx'
@@ -8,10 +9,28 @@ export function Header({ shot }: { shot: Shot }) {
   const { state, dispatch } = useStore()
   const shots = state.scan?.shots ?? []
   const at = shots.findIndex((other) => other.id === shot.id)
-  if (shots.length < 2) return null
+  if (shots.length < 2) {
+    return (
+      <header className="main-bar viewer-bar">
+        <div className="main-bar-title" title={shot.thermal.path}>
+          <button
+            className="icon-button viewer-close"
+            aria-label="Close image"
+            title="Back to the start page"
+            onClick={() => dispatch({ type: 'close' })}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M10 3.5 5.5 8l4.5 4.5" />
+            </svg>
+          </button>
+          <span className="main-bar-name">{shot.thermal.name}</span>
+        </div>
+      </header>
+    )
+  }
 
   return (
-    <header className="main-bar">
+    <header className="main-bar viewer-bar">
       <button
         className="icon-button viewer-back"
         aria-label="Back to grid"

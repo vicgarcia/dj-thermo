@@ -7,6 +7,8 @@
 }
 
 /* the viewer's controls: the top row of the stage column (the tool panel runs full height beside it) */
+/* ruled off from the image like the grid's bar is from the thumbnails */
+.viewer-bar { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .viewer-position { color: var(--muted); font: 12px ui-monospace, Menlo, monospace; }
 .viewer-steps { display: flex; gap: 2px; }
 

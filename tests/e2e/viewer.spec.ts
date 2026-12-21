@@ -223,6 +223,11 @@ test('a thermal image alone hides the underlay tools', async () => {
   await expect(window.locator('.params')).toContainText('thermal only')
   await expect(window.getByLabel('Out of band').locator('option[value=clear]')).toHaveCount(0)
   await window.screenshot({ path: join(SHOTS, 'viewer-thermal-only.png') })
+  // a single image's bar names it and leads back to the start page
+  const bar = window.locator('.viewer-bar')
+  await expect(bar).toContainText('DJI_20260920110418_0005_T_wp06.JPG')
+  await bar.getByRole('button', { name: 'Close image' }).click()
+  await expect(window.getByRole('heading', { name: 'dj thermo' })).toBeVisible()
   await single.close()
 })
 
