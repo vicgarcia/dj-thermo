@@ -34,29 +34,55 @@ export function Home() {
     >
       <div className="home-card">
         <div className="home-mark" aria-hidden="true">
-          <svg viewBox="0 0 48 48">
+          {/* the app icon (build/icon.svg) without its macOS padding and shadow */}
+          <svg viewBox="100 100 824 824">
             <defs>
               <linearGradient id="home-heat" x1="0" y1="1" x2="1" y2="0">
-                <stop offset="0" stopColor="#2b0b57" />
-                <stop offset="0.45" stopColor="#b5367a" />
-                <stop offset="0.8" stopColor="#ff9f1c" />
+                <stop offset="0" stopColor="#1c0640" />
+                <stop offset="0.38" stopColor="#7a1d6e" />
+                <stop offset="0.62" stopColor="#d9436a" />
+                <stop offset="0.85" stopColor="#ff9f1c" />
                 <stop offset="1" stopColor="#fcf5a4" />
               </linearGradient>
+              <radialGradient id="home-spot" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0" stopColor="#fffbe0" />
+                <stop offset="0.55" stopColor="#fcf5a4" />
+                <stop offset="1" stopColor="#ffd166" />
+              </radialGradient>
+              <radialGradient id="home-glow" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0" stopColor="#fff3b0" stopOpacity="0.75" />
+                <stop offset="1" stopColor="#ff9f1c" stopOpacity="0" />
+              </radialGradient>
+              <clipPath id="home-tile">
+                <rect x="100" y="100" width="824" height="824" rx="185" />
+              </clipPath>
             </defs>
-            <rect x="4" y="9" width="40" height="30" rx="5" fill="url(#home-heat)" />
-            {/* the app icon's drone, glowing like a hot spot */}
-            <g transform="translate(24 24) scale(0.05)">
-              <g stroke="#fcf5a4" strokeWidth="34" strokeLinecap="round">
-                <line x1="-150" y1="-150" x2="150" y2="150" />
-                <line x1="150" y1="-150" x2="-150" y2="150" />
+            <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#home-heat)" />
+            <g clipPath="url(#home-tile)">
+              <circle cx="512" cy="512" r="360" fill="url(#home-glow)" opacity="0.5" />
+              <g fill="none" stroke="#fff6c8" strokeWidth="10">
+                <circle cx="512" cy="512" r="345" strokeOpacity="0.12" />
+                <circle cx="512" cy="512" r="290" strokeOpacity="0.2" />
               </g>
-              <g fill="#fcf5a4" fillOpacity="0.28" stroke="#fffbe0" strokeWidth="18">
-                <circle cx="-150" cy="-150" r="92" />
-                <circle cx="150" cy="-150" r="92" />
-                <circle cx="-150" cy="150" r="92" />
-                <circle cx="150" cy="150" r="92" />
+              <g transform="translate(512 512)">
+                <g stroke="#fcf5a4" strokeWidth="34" strokeLinecap="round">
+                  <line x1="-150" y1="-150" x2="150" y2="150" />
+                  <line x1="150" y1="-150" x2="-150" y2="150" />
+                </g>
+                <g fill="#fcf5a4" fillOpacity="0.28" stroke="#fffbe0" strokeWidth="14">
+                  <circle cx="-150" cy="-150" r="92" />
+                  <circle cx="150" cy="-150" r="92" />
+                  <circle cx="-150" cy="150" r="92" />
+                  <circle cx="150" cy="150" r="92" />
+                </g>
+                <g fill="#fffbe0">
+                  <circle cx="-150" cy="-150" r="20" />
+                  <circle cx="150" cy="-150" r="20" />
+                  <circle cx="-150" cy="150" r="20" />
+                  <circle cx="150" cy="150" r="20" />
+                </g>
+                <rect x="-78" y="-92" width="156" height="184" rx="48" fill="url(#home-spot)" />
               </g>
-              <rect x="-78" y="-92" width="156" height="184" rx="48" fill="#fcf5a4" />
             </g>
           </svg>
         </div>
