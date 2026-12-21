@@ -44,34 +44,29 @@ export function Home() {
                 <stop offset="0.85" stopColor="#ff9f1c" />
                 <stop offset="1" stopColor="#fcf5a4" />
               </linearGradient>
+              <radialGradient id="home-spot" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0" stopColor="#fffbe0" />
+                <stop offset="0.55" stopColor="#fcf5a4" />
+                <stop offset="1" stopColor="#ffd166" />
+              </radialGradient>
+              <radialGradient id="home-glow" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0" stopColor="#fff3b0" stopOpacity="0.75" />
+                <stop offset="1" stopColor="#ff9f1c" stopOpacity="0" />
+              </radialGradient>
               <clipPath id="home-tile">
                 <rect x="100" y="100" width="824" height="824" rx="185" />
               </clipPath>
             </defs>
             <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#home-heat)" />
             <g clipPath="url(#home-tile)">
-              <g transform="translate(512 470) scale(1.04)" fill="#fcf5a4" stroke="#fcf5a4" strokeLinecap="round">
-              {/* rear arms fold down and out, so their props sit low */}
-              <line x1="-80" y1="30" x2="-215" y2="96" strokeWidth="30"/>
-              <line x1="80" y1="30" x2="215" y2="96" strokeWidth="30"/>
-              <rect x="-232" y="62" width="34" height="50" rx="10" stroke="none"/>
-              <rect x="198" y="62" width="34" height="50" rx="10" stroke="none"/>
-              <ellipse cx="-215" cy="60" rx="105" ry="13" stroke="none"/>
-              <ellipse cx="215" cy="60" rx="105" ry="13" stroke="none"/>
-              {/* front arms reach out level to the motors, props on top */}
-              <line x1="-110" y1="-20" x2="-262" y2="-38" strokeWidth="34"/>
-              <line x1="110" y1="-20" x2="262" y2="-38" strokeWidth="34"/>
-              <rect x="-283" y="-82" width="42" height="58" rx="12" stroke="none"/>
-              <rect x="241" y="-82" width="42" height="58" rx="12" stroke="none"/>
-              <ellipse cx="-262" cy="-88" rx="114" ry="15" stroke="none"/>
-              <ellipse cx="262" cy="-88" rx="114" ry="15" stroke="none"/>
-              {/* body with the rtk module on top */}
-              <rect x="-140" y="-62" width="280" height="110" rx="48" stroke="none"/>
-              <rect x="-50" y="-96" width="100" height="46" rx="16" stroke="none"/>
-              {/* the large multi-camera gimbal under the nose */}
-              <rect x="-24" y="36" width="48" height="36" rx="8" stroke="none"/>
-              <rect x="-98" y="64" width="196" height="128" rx="36" stroke="none"/>
-            </g>
+              {/* isotherms around the hot spot */}
+              <circle cx="640" cy="400" r="330" fill="url(#home-glow)" opacity="0.55" />
+              <g fill="none" stroke="#fff6c8" strokeWidth="10">
+                <circle cx="640" cy="400" r="300" strokeOpacity="0.14" />
+                <circle cx="640" cy="400" r="235" strokeOpacity="0.22" />
+                <circle cx="640" cy="400" r="175" strokeOpacity="0.32" />
+              </g>
+              <circle cx="640" cy="400" r="118" fill="url(#home-spot)" />
             </g>
           </svg>
         </div>

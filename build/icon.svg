@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- the dj thermo app icon: the start page's mark (an inferno heat tile with a drone) on the
+  <!-- the dj thermo app icon: the start page's mark (an inferno heat tile with a hot spot) on the
        macOS icon grid, an 824 px rounded tile with a soft shadow. regenerate the .icns with
        scripts/icon.sh -->
   <defs>
@@ -10,6 +10,15 @@
       <stop offset="0.85" stop-color="#ff9f1c"/>
       <stop offset="1" stop-color="#fcf5a4"/>
     </linearGradient>
+    <radialGradient id="spot" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fffbe0"/>
+      <stop offset="0.55" stop-color="#fcf5a4"/>
+      <stop offset="1" stop-color="#ffd166"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3b0" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ff9f1c" stop-opacity="0"/>
+    </radialGradient>
     <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
       <stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/>
@@ -27,29 +36,14 @@
     <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#heat)"/>
   </g>
   <g clip-path="url(#tile)">
-    <!-- a matrice 4 seen from the front, as a flat cutout in hot-spot yellow -->
-    <g transform="translate(512 470) scale(1.04)" fill="#fcf5a4" stroke="#fcf5a4" stroke-linecap="round">
-      <!-- rear arms fold down and out, so their props sit low -->
-      <line x1="-80" y1="30" x2="-215" y2="96" stroke-width="30"/>
-      <line x1="80" y1="30" x2="215" y2="96" stroke-width="30"/>
-      <rect x="-232" y="62" width="34" height="50" rx="10" stroke="none"/>
-      <rect x="198" y="62" width="34" height="50" rx="10" stroke="none"/>
-      <ellipse cx="-215" cy="60" rx="105" ry="13" stroke="none"/>
-      <ellipse cx="215" cy="60" rx="105" ry="13" stroke="none"/>
-      <!-- front arms reach out level to the motors, props on top -->
-      <line x1="-110" y1="-20" x2="-262" y2="-38" stroke-width="34"/>
-      <line x1="110" y1="-20" x2="262" y2="-38" stroke-width="34"/>
-      <rect x="-283" y="-82" width="42" height="58" rx="12" stroke="none"/>
-      <rect x="241" y="-82" width="42" height="58" rx="12" stroke="none"/>
-      <ellipse cx="-262" cy="-88" rx="114" ry="15" stroke="none"/>
-      <ellipse cx="262" cy="-88" rx="114" ry="15" stroke="none"/>
-      <!-- body with the rtk module on top -->
-      <rect x="-140" y="-62" width="280" height="110" rx="48" stroke="none"/>
-      <rect x="-50" y="-96" width="100" height="46" rx="16" stroke="none"/>
-      <!-- the large multi-camera gimbal under the nose -->
-      <rect x="-24" y="36" width="48" height="36" rx="8" stroke="none"/>
-      <rect x="-98" y="64" width="196" height="128" rx="36" stroke="none"/>
+    <!-- isotherms around the hot spot -->
+    <circle cx="640" cy="400" r="330" fill="url(#glow)" opacity="0.55"/>
+    <g fill="none" stroke="#fff6c8" stroke-width="10">
+      <circle cx="640" cy="400" r="300" stroke-opacity="0.14"/>
+      <circle cx="640" cy="400" r="235" stroke-opacity="0.22"/>
+      <circle cx="640" cy="400" r="175" stroke-opacity="0.32"/>
     </g>
+    <circle cx="640" cy="400" r="118" fill="url(#spot)"/>
     <rect x="100" y="100" width="824" height="824" fill="url(#sheen)"/>
   </g>
   <rect x="100.5" y="100.5" width="823" height="823" rx="184.5" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
