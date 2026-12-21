@@ -35,6 +35,8 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 - `npm run lint && npm run typecheck` — oxlint + tsc for both the node and web configs
 - `npm run fetch-model` — download the SAM ONNX files into `resources/models/` (pinned, sha256-checked; needed before `dist` and the sam e2e)
 - `npm run dist` — ad-hoc signed arm64 dmg in `dist/` (not notarized)
+- Release: bump `version` in package.json, commit, then `git tag v<version> && git push origin v<version>`;
+  `.github/workflows/release.yml` checks, builds the dmg and publishes a GitHub release with it
 - `scripts/icon.sh` — regenerate `build/icon.icns` and `build/icon.png` from `build/icon.svg` (needs `rsvg-convert`)
 - `npm install` also runs `scripts/dev-app-name.mjs`, which renames the dev `Electron.app` so the menu bar reads "dj thermo"
 - `uv run scripts/goldens.py ../dji-thermal` — regenerate goldens (needs exiftool; rarely needed)

@@ -1,0 +1,60 @@
+# builds the arm64 dmg and publishes it as a GitHub release. runs when a version tag is pushed
+# (git tag v0.1.0 && git push origin v0.1.0); the tag must match package.json's version.
+# run it by hand from the Actions tab to get the dmg as a workflow artifact, with no release
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    # apple silicon, the only arch the dmg targets
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: check the tag matches package.json
+        if: github.ref_type == 'tag'
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not match package.json $version" >&2
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+      # the SAM model is ~180 MB from Hugging Face; pinned and hashed, so it only changes with the script
+      - uses: actions/cache@v4
+        with:
+          path: resources/models
+          key: sam-${{ hashFiles('scripts/fetch-model.mjs') }}
+      - run: npm run fetch-model
+
+      - run: npm run dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg
+          path: dist/*.dmg
+          if-no-files-found: error
+
+      - name: publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.dmg --title "$GITHUB_REF_NAME" --generate-notes
