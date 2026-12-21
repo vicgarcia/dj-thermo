@@ -19,7 +19,7 @@ npm run dev                       # the app with hot reload
 ## Build
 
 ```sh
-npm run dist                      # unsigned arm64 dmg in dist/
+npm run dist                      # ad-hoc signed arm64 dmg in dist/
 ```
 
 ## Develop

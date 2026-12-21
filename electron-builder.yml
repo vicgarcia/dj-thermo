@@ -22,8 +22,14 @@ mac:
     - target: dmg
       arch: arm64
   category: public.app-category.photography
-  # unsigned for now; signing and notarizing come when the app is shared
-  identity: null
+  # ad-hoc signed ('-'), not with a Developer ID: Apple Silicon refuses to run an unsigned download
+  # ("is damaged"), while an ad-hoc one only needs Open Anyway in Privacy & Security once.
+  # notarizing needs a paid Apple developer account
+  identity: '-'
+  # the hardened runtime is for notarizing; with an ad-hoc signature it would refuse Electron's own
+  # frameworks (library validation)
+  hardenedRuntime: false
+  artifactName: dj-thermo-${version}-${arch}.${ext}
   # lets Finder "Open With" and drops on the Dock icon hand JPEGs and folders to the app, which
   # arrive as app 'open-file' events. Alternate: never steal the default JPEG viewer
   extendInfo:
