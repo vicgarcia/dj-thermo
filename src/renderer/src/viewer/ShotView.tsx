@@ -12,7 +12,7 @@ import { ImageSection } from './ImageSection.tsx'
 import { appliedMembership, commitRegion, emptyMaskSet, type MaskSet } from './masks.ts'
 import { MasksSection } from './MasksSection.tsx'
 import { ModeSection } from './ModeSection.tsx'
-import { addPoint, emptyProbeSet, type ProbeMarks, type ProbeSet, visibleProbes } from './probes.ts'
+import { addArea, addPoint, emptyProbeSet, type ProbeMarks, type ProbeSet, visibleProbes } from './probes.ts'
 import { ProbesSection } from './ProbesSection.tsx'
 import { RenderSection } from './RenderSection.tsx'
 import { prefs, sessionFor, type ViewerPrefs } from './session.ts'
@@ -109,14 +109,13 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
     [autoView, effective],
   )
 
-  // shapes go into the selected mask or area probe, whichever panel's tool is picked
+  // shapes go into the selected mask, or become a new area probe, whichever panel's tool is picked
   const toolKind = tool?.kind ?? 'mask'
-  const subtract = toolKind === 'probe' ? ui.probeSubtract : ui.subtract
+  const subtract = toolKind === 'probe' ? false : ui.subtract
   const onRegion = useCallback(
     (region: Uint8Array, cut: boolean) => {
-      if (toolKind === 'probe') {
-        setProbes((previous) => ({ ...previous, areas: commitRegion(previous.areas, region, cut, frame.temps) }))
-      } else editMasks(commitRegion(masks, region, cut, frame.temps))
+      if (toolKind === 'probe') setProbes((previous) => addArea(previous, region, frame.temps))
+      else editMasks(commitRegion(masks, region, cut, frame.temps))
     },
     [toolKind, editMasks, masks, frame.temps],
   )
@@ -129,11 +128,6 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
   }, [samControl, onRegion, subtract])
 
   const shownProbes = useMemo<ProbeMarks>(() => visibleProbes(probes), [probes])
-  // on screen the selected area is outlined in the accent color while a probe tool is picked
-  const stageProbes = useMemo<ProbeMarks>(
-    () => (toolKind === 'probe' && tool ? { ...shownProbes, activeArea: probes.areas.active } : shownProbes),
-    [shownProbes, toolKind, tool, probes.areas.active],
-  )
 
   const runExport = useCallback(
     async (kind: ExportKind) => {
@@ -182,7 +176,7 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
           thermalHidden={autoView === 'visual'}
           masks={masks}
           showMasks={ui.showMasks}
-          probes={stageProbes}
+          probes={shownProbes}
           showProbes={ui.showProbes}
           tool={tool}
           subtract={subtract}

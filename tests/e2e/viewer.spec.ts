@@ -137,15 +137,14 @@ test('point and area probes list their readings', async () => {
   await page.mouse.up()
   const area = page.locator('li[data-probe="A1"]')
   await expect(area).toContainText('max')
-  await expect(area).toHaveClass(/active/)
-  // a second rect adds to the selected area probe instead of making a new one
-  const before = await area.locator('.hint').textContent()
+  // probes have no add / subtract: a second rect is a probe of its own
+  await expect(panel(page, 'Probes').getByRole('button', { name: 'Subtract' })).toHaveCount(0)
   await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.6)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.75, { steps: 5 })
   await page.mouse.up()
-  await expect(area.locator('.hint')).not.toHaveText(before!)
-  await expect(page.locator('li[data-probe^="A"]')).toHaveCount(1)
+  await expect(page.locator('li[data-probe="A2"]')).toContainText('max')
+  await expect(page.locator('li[data-probe^="A"]')).toHaveCount(2)
   await page.keyboard.press('Escape')
   await page.screenshot({ path: join(SHOTS, 'viewer-probes.png') })
 })
@@ -186,13 +185,12 @@ test('auto segments a clicked object into the selected mask and area probe, or s
   await expect(page.locator('li[data-mask].active .hint')).not.toHaveText(before!)
   await expect(page.locator('.layer.thermal')).toHaveCount(1)
   await expect(button).not.toHaveClass(/on/)
-  // the same click with the probes' Auto becomes an area probe with readings
-  await panel(page, 'Probes').getByRole('button', { name: 'New probe' }).click()
+  // the same click with the probes' Auto becomes a new area probe with readings
   await panel(page, 'Probes').getByRole('button', { name: 'Auto', exact: true }).click()
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.15)
   await expect(panel(page, 'Probes').getByTestId('sam-status')).toContainText('Score', { timeout: 60_000 })
   await page.keyboard.press('Enter')
-  await expect(page.locator('li[data-probe="A2"]')).toContainText('max')
+  await expect(page.locator('li[data-probe="A3"]')).toContainText('max')
   await page.keyboard.press('Escape')
 })
 

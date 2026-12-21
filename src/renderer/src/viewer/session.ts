@@ -33,7 +33,6 @@ export type ViewerPrefs = {
   showMasks: boolean
   showProbes: boolean
   subtract: boolean // mask shapes cut out instead of adding
-  probeSubtract: boolean // probe area shapes cut out instead of adding
   brushPx: number // thermal px
   autoSource: AutoSource // the image auto segments (and shows while picked)
 }
@@ -42,7 +41,6 @@ export const prefs: ViewerPrefs = {
   showMasks: true,
   showProbes: true,
   subtract: false,
-  probeSubtract: false,
   brushPx: 8,
   autoSource: 'visual',
 }

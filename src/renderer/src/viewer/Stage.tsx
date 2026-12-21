@@ -121,8 +121,8 @@ export function Stage(props: Props) {
     ]
   }
   const cssDistance = (a: Point, b: Point) => (Math.hypot(a[0] - b[0], a[1] - b[1]) * size.width) / masks.width
-  // alt flips add / subtract
-  const subtracting = (event: React.PointerEvent) => props.subtract !== event.altKey
+  // alt flips add / subtract, for masks; probe shapes are never cut out
+  const subtracting = (event: React.PointerEvent) => tool?.kind !== 'probe' && props.subtract !== event.altKey
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (!tool || event.button !== 0) return

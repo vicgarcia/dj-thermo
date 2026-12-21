@@ -1,4 +1,4 @@
-// the drawing controls both the masks and probes panels show: their tools, add / subtract, help for
+// the drawing controls both the masks and probes panels show: their tools, add / subtract (masks), help for
 // the picked tool, the brush size (masks) and the auto (segment anything) status and buttons
 
 import { TOOL_INFO, TOOL_LABELS, type AnyTool } from './tools.ts'
@@ -11,14 +11,14 @@ type Props<T extends AnyTool> = {
   tools: T[]
   current: T | null
   noTool: string // help text while no tool of this panel is picked
-  subtract: boolean
+  subtract?: boolean // masks only: probe shapes are each a probe of their own
   brushPx: number
   sam: SamControl
   autoSource: AutoSource
   hasVisual: boolean
   onTool: (tool: T | null) => void
   onAutoSource: (source: AutoSource) => void
-  onSubtract: (subtract: boolean) => void
+  onSubtract?: (subtract: boolean) => void
   onBrushPx: (brushPx: number) => void
   onSamAccept: () => void
 }
@@ -40,22 +40,16 @@ export function ToolControls<T extends AnyTool>(props: Props<T>) {
           </button>
         ))}
       </div>
-      <div className="row seg">
-        <button
-          className={props.subtract ? '' : 'on'}
-          disabled={current === 'point'}
-          onClick={() => props.onSubtract(false)}
-        >
-          Add
-        </button>
-        <button
-          className={props.subtract ? 'on' : ''}
-          disabled={current === 'point'}
-          onClick={() => props.onSubtract(true)}
-        >
-          Subtract
-        </button>
-      </div>
+      {props.onSubtract && (
+        <div className="row seg">
+          <button className={props.subtract ? '' : 'on'} onClick={() => props.onSubtract?.(false)}>
+            Add
+          </button>
+          <button className={props.subtract ? 'on' : ''} onClick={() => props.onSubtract?.(true)}>
+            Subtract
+          </button>
+        </div>
+      )}
       <p className="info">{current ? TOOL_INFO[current] : props.noTool}</p>
       {current === 'brush' && (
         <>

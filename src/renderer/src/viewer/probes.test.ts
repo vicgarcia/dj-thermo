@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { commitRegion, rasterRect } from './masks.ts'
+import { rasterRect } from './masks.ts'
 import {
+  addArea,
   addPoint,
   areaText,
   emptyProbeSet,
@@ -27,14 +28,14 @@ describe('probes', () => {
     expect(removePoint(set, 'P2')).toMatchObject({ points: [{ id: 'P1' }], hiddenPoints: [] })
   })
 
-  it('draws areas into A-numbered sets with hot and cold spots', () => {
-    let set = emptyProbeSet(4, 3)
-    const areas = commitRegion(set.areas, rasterRect(8, 6, [2, 0], [6, 4]), false, grid.temps)
-    set = { ...set, areas }
+  it('makes each shape an A-numbered area with hot and cold spots', () => {
+    let set = addArea(emptyProbeSet(4, 3), rasterRect(8, 6, [2, 0], [6, 4]), grid.temps)
+    set = addArea(set, rasterRect(8, 6, [0, 0], [2, 2]), grid.temps)
+    expect(set.areas.list.map((area) => area.id)).toEqual(['A1', 'A2'])
     const area = set.areas.list[0]
     expect(area.id).toBe('A1')
     expect(area.stats).toMatchObject({ n: 4, max: 6, min: 1, maxAt: [2, 1], minAt: [1, 0] })
     expect(areaText(area)).toBe('A1  max 6.0  min 1.0  avg 3.5 °C')
-    expect(visibleProbes(set).areas).toHaveLength(1)
+    expect(visibleProbes(set).areas).toHaveLength(2)
   })
 })

@@ -1,12 +1,12 @@
 // probes for the viewer: pinned point readings and areas (max / min / mean with the hottest and
 // coldest spot) with editable labels. areas are drawn with the mask tools (rect, polygon, auto) and
-// reuse the mask model: they live in a MaskSet of their own (ids A1, A2, ...), so shapes add to or
-// cut from the selected area exactly as they do for masks. readings always come from the full
+// reuse the mask model: they live in a MaskSet of their own (ids A1, A2, ...). unlike masks, every
+// shape is a probe of its own; there is no adding to or cutting from one. readings always come from the full
 // thermal data, independent of masks and thresholds. the model is pure; paintProbes draws on any 2d
 // context, on screen (k = device pixel ratio) and onto exports (k = output width / 640).
 
 import { fmt } from './format.ts'
-import { emptyMaskSet, type Mask, type MaskSet, outline } from './masks.ts'
+import { addMask, commitRegion, emptyMaskSet, type Mask, type MaskSet, outline } from './masks.ts'
 
 // probes get the shape tools except brush, plus point
 export type ProbeTool = 'point' | 'rect' | 'poly' | 'auto'
@@ -35,6 +35,11 @@ export function probeTemp(grid: Grid, x: number, y: number): number {
 export function addPoint(set: ProbeSet, x: number, y: number): ProbeSet {
   const id = `P${set.nextPoint}`
   return { ...set, points: [...set.points, { id, label: id, x, y }], nextPoint: set.nextPoint + 1 }
+}
+
+// a drawn shape (grid-sized) becomes a new area probe
+export function addArea(set: ProbeSet, region: Uint8Array, temps: Float32Array): ProbeSet {
+  return { ...set, areas: commitRegion(addMask(set.areas), region, false, temps) }
 }
 
 export function setPointLabel(set: ProbeSet, id: string, label: string): ProbeSet {
@@ -67,14 +72,12 @@ export function areaText(area: Mask): string {
 
 // ---- drawing ----
 
-// what gets drawn: the shown points and non-empty areas. activeArea is outlined in the accent color
-// (on screen only, while a probe tool is picked)
+// what gets drawn: the shown points and non-empty areas
 export type ProbeMarks = {
   points: PointProbe[]
   areas: Mask[]
   gridWidth: number
   gridHeight: number
-  activeArea?: string | null
 }
 
 export function visibleProbes(set: ProbeSet): ProbeMarks {
@@ -88,7 +91,6 @@ export function visibleProbes(set: ProbeSet): ProbeMarks {
 
 export const HOT = '#ff5a4f'
 export const COLD = '#4fc3ff'
-const ACCENT = '#ff9f1c'
 const LABEL_TEXT = '#e6e6e6'
 const LABEL_BACK = 'rgba(0,0,0,.72)'
 
@@ -116,7 +118,7 @@ export function paintProbes(o: Context2d, grid: Grid, marks: ProbeMarks, width: 
     o.strokeStyle = '#000'
     o.lineWidth = 3 * k
     o.stroke()
-    o.strokeStyle = area.id === marks.activeArea ? ACCENT : '#fff'
+    o.strokeStyle = '#fff'
     o.lineWidth = 1.5 * k
     o.stroke()
     o.setLineDash([])

@@ -1,9 +1,9 @@
 // probes: the shared drawing controls (point, rect, polygon, auto), the list of area and point
-// probes with their readings, and the show toggle. area probes take shapes like masks do
+// probes with their readings, and the show toggle. every point or shape drawn is a new probe
 
 import type { ThermalFrame } from '@shared/types.ts'
 import { fmt } from './format.ts'
-import { addMask, removeMask, setActive, setLabel, setVisible } from './masks.ts'
+import { removeMask, setLabel, setVisible } from './masks.ts'
 import {
   type ProbeSet,
   type ProbeTool,
@@ -44,20 +44,15 @@ export function ProbesSection(props: Props) {
         tools={PROBE_TOOLS}
         current={current}
         noTool={PROBE_NO_TOOL}
-        subtract={prefs.probeSubtract}
         brushPx={prefs.brushPx}
         sam={sam}
         autoSource={prefs.autoSource}
         hasVisual={hasVisual}
         onAutoSource={(autoSource) => onPrefs({ autoSource })}
         onTool={(next) => onTool(next ? { kind: 'probe', tool: next } : null)}
-        onSubtract={(probeSubtract) => onPrefs({ probeSubtract })}
         onBrushPx={(brushPx) => onPrefs({ brushPx })}
         onSamAccept={onSamAccept}
       />
-      <div className="row">
-        <button onClick={() => editAreas(addMask(areas))}>New probe</button>
-      </div>
       {(areas.list.length > 0 || probes.points.length > 0) && (
         <ul className="items">
           {areas.list.map((area) => (
@@ -66,9 +61,7 @@ export function ProbesSection(props: Props) {
               kind="probe"
               id={area.id}
               label={area.label}
-              active={area.id === areas.active}
               visible={!areas.hidden.includes(area.id)}
-              onSelect={() => editAreas(setActive(areas, area.id))}
               onLabel={(label) => editAreas(setLabel(areas, area.id, label))}
               onVisible={(visible) => editAreas(setVisible(areas, area.id, visible))}
               onDelete={() => editAreas(removeMask(areas, area.id))}
