@@ -6,7 +6,7 @@
 // can fire before ready), and Open Recent (also 'open-file'). they queue until the page has loaded.
 // with several windows open (File ▸ New Window) they go to the one focused last.
 
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { app, BrowserWindow, Menu, session } from 'electron'
 import { IPC, type MenuCommand } from '@shared/ipc.ts'
 import { deliver, registerIpc } from './ipc.ts'
@@ -95,6 +95,8 @@ function openWindow(): void {
 }
 
 app.whenReady().then(() => {
+  // packaged builds take the icon from the bundle; in dev the dock would show Electron's
+  if (!app.isPackaged) app.dock?.setIcon(join(import.meta.dirname, '..', '..', 'build', 'icon.png'))
   harden()
   registerIpc()
   Menu.setApplicationMenu(buildMenu(send, openWindow))
