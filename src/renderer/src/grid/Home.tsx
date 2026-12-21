@@ -55,24 +55,32 @@ export function Home() {
             </defs>
             <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#home-heat)" />
             <g clipPath="url(#home-tile)">
-              <g transform="translate(512 512)">
+              <g transform="translate(512 540) scale(0.82)">
+                {/* rear arms and props, behind the body */}
+                <g opacity="0.55">
+                  <line x1="-60" y1="-40" x2="-215" y2="-108" stroke="#fcf5a4" strokeWidth="26" strokeLinecap="round" />
+                  <line x1="60" y1="-40" x2="215" y2="-108" stroke="#fcf5a4" strokeWidth="26" strokeLinecap="round" />
+                  <rect x="-229" y="-142" width="28" height="40" rx="10" fill="#fcf5a4" />
+                  <rect x="201" y="-142" width="28" height="40" rx="10" fill="#fcf5a4" />
+                  <ellipse cx="-215" cy="-146" rx="130" ry="13" fill="#fffbe0" />
+                  <ellipse cx="215" cy="-146" rx="130" ry="13" fill="#fffbe0" />
+                </g>
+                {/* front arms, motors and props */}
                 <g stroke="#fcf5a4" strokeWidth="34" strokeLinecap="round">
-                  <line x1="-150" y1="-150" x2="150" y2="150" />
-                  <line x1="150" y1="-150" x2="-150" y2="150" />
+                  <line x1="-80" y1="0" x2="-300" y2="-62" />
+                  <line x1="80" y1="0" x2="300" y2="-62" />
                 </g>
-                <g fill="#fcf5a4" fillOpacity="0.28" stroke="#fffbe0" strokeWidth="14">
-                  <circle cx="-150" cy="-150" r="92" />
-                  <circle cx="150" cy="-150" r="92" />
-                  <circle cx="-150" cy="150" r="92" />
-                  <circle cx="150" cy="150" r="92" />
-                </g>
-                <g fill="#fffbe0">
-                  <circle cx="-150" cy="-150" r="20" />
-                  <circle cx="150" cy="-150" r="20" />
-                  <circle cx="-150" cy="150" r="20" />
-                  <circle cx="150" cy="150" r="20" />
-                </g>
-                <rect x="-78" y="-92" width="156" height="184" rx="48" fill="url(#home-spot)" />
+                <rect x="-320" y="-104" width="40" height="56" rx="14" fill="#fcf5a4" />
+                <rect x="280" y="-104" width="40" height="56" rx="14" fill="#fcf5a4" />
+                <ellipse cx="-300" cy="-108" rx="160" ry="16" fill="#fffbe0" />
+                <ellipse cx="300" cy="-108" rx="160" ry="16" fill="#fffbe0" />
+                {/* body */}
+                <rect x="-125" y="-70" width="250" height="130" rx="58" fill="url(#home-spot)" />
+                {/* gimbal camera under the nose */}
+                <rect x="-22" y="52" width="44" height="34" rx="8" fill="#fcf5a4" />
+                <rect x="-70" y="78" width="140" height="96" rx="34" fill="url(#home-spot)" />
+                <circle cx="-22" cy="126" r="24" fill="none" stroke="#7a1d6e" strokeOpacity="0.55" strokeWidth="10" />
+                <circle cx="30" cy="126" r="14" fill="none" stroke="#7a1d6e" strokeOpacity="0.55" strokeWidth="8" />
               </g>
             </g>
           </svg>
