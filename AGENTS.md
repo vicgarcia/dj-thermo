@@ -21,7 +21,7 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 | `src/renderer/src/export/` | export composition (underlay + thermal + overlay + legend) and PNG / R-JPEG encoding |
 | `src/renderer/src/sam/` | the page-side `SamApi` client the viewer uses |
 | `src/renderer/src/workers/` | `decode`, `align`, `sam` workers, typed via `rpc.ts`, shared through `clients.ts` |
-| `tests/fixtures/` | a sample M4T thermal + visual pair, and `golden/` outputs from the Python library |
+| `tests/fixtures/` | a sample M4T thermal + visual pair, `golden/` outputs from the Python library, and an M3T pair in `m3t/`. All carry a made-up GPS position and zeroed serials: the repo is public |
 | `tests/e2e/` | Playwright tests against the built app |
 | `scripts/goldens.py` | regenerates `tests/fixtures/golden/` and `src/core/palettes.json` from `../dji-thermal` |
 | `build/` | the app icon: `icon.svg` source, generated `icon.icns` (packaged) and `icon.png` (dev dock) |
@@ -86,6 +86,8 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
 - Measurement params are undecoded DJI MakerNote tags 0x2002–0x2005 (reflected °C, humidity %,
   emissivity, distance m). Meanings are inferred, not documented.
 - The M4T thermal R-JPEG's visible picture is 1280x1024 (2x the data); derived R-JPEGs keep that size.
+- New sample images must be scrubbed before committing: GPS (EXIF and XMP), XMP LRF target, and the
+  serials in EXIF, XMP and the APP7 DJI-DBG block.
 - The sandboxed preload must be one CommonJS file (`out/preload/index.cjs`); the main process is ESM,
   so use `import.meta.dirname`, not `__dirname`.
 - Pairing ignores the extension and prefers V, then W, then Z, then the smallest time gap; each

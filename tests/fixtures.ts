@@ -1,4 +1,6 @@
-// paths and loaders for the sample pair and the golden outputs from scripts/goldens.py
+// paths and loaders for the sample pairs and the golden outputs from scripts/goldens.py. the M4T
+// pair has goldens; the M3T pair (a plain roof, nothing identifiable) checks the other camera.
+// both have a made-up GPS position and zeroed serial numbers
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,6 +9,8 @@ export const FIXTURES = join(import.meta.dirname, 'fixtures')
 export const GOLDEN = join(FIXTURES, 'golden')
 export const THERMAL_PATH = join(FIXTURES, 'DJI_20260920110418_0005_T_wp06.JPG')
 export const VISUAL_PATH = join(FIXTURES, 'DJI_20260920110419_0005_V_wp06.JPG')
+export const M3T_THERMAL_PATH = join(FIXTURES, 'm3t', 'DJI_20261022053139_0097_T.JPG')
+export const M3T_VISUAL_PATH = join(FIXTURES, 'm3t', 'DJI_20261022053139_0097_V.JPG')
 
 export function readBytes(path: string): Uint8Array {
   const buffer = readFileSync(path)

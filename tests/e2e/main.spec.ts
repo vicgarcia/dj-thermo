@@ -18,6 +18,10 @@ const ROOT = join(import.meta.dirname, '..', '..')
 const FIXTURES = join(ROOT, 'tests', 'fixtures')
 const T = 'DJI_20260920110418_0005_T_wp06.JPG'
 const V = 'DJI_20260920110419_0005_V_wp06.JPG'
+// the Mavic 3T pair, in a subfolder; its names have no suffix
+const M3T = join(FIXTURES, 'm3t')
+const M3T_T = 'DJI_20261022053139_0097_T.JPG'
+const M3T_V = 'DJI_20261022053139_0097_V.JPG'
 
 let app: ElectronApplication
 let page: Page
@@ -48,15 +52,15 @@ async function stubDialogs(folder: string | null, savePath: string | null) {
 }
 
 test('a folder on the command line opens and pairs', async () => {
-  // one shot opens straight into the viewer
-  const canvas = page.locator('canvas').first()
-  await expect(canvas).toBeVisible()
+  // the M4T pair and, in a subfolder, the M3T pair: two shots open as a grid
+  await expect(page.locator('.grid-status')).toContainText('2 shots')
   const scan = await page.evaluate((dir) => window.thermo.scanPaths([dir]), FIXTURES)
   expect(scan.root).toBe(FIXTURES)
-  expect(scan.shots).toHaveLength(1)
-  expect(scan.shots[0].id).toBe(join(FIXTURES, T))
-  expect(scan.shots[0].thermal).toMatchObject({ name: T, kind: 'thermal' })
-  expect(scan.shots[0].visual).toMatchObject({ name: V, kind: 'visual' })
+  const pairs = scan.shots.map((shot) => [shot.id, shot.thermal.kind, shot.visual?.name])
+  expect(pairs).toEqual([
+    [join(FIXTURES, T), 'thermal', V],
+    [join(M3T, M3T_T), 'thermal', M3T_V],
+  ])
   // the golden folder is scanned too; its non-DJI derived R-JPEG is listed, not read
   expect(scan.unpaired.map((entry) => entry.name)).toEqual(['derived.jpg'])
 })
