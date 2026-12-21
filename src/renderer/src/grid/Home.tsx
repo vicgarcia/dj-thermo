@@ -57,7 +57,6 @@ export function Home() {
                 <circle cx="150" cy="150" r="92" />
               </g>
               <rect x="-78" y="-92" width="156" height="184" rx="48" fill="#fcf5a4" />
-              <circle cx="0" cy="58" r="22" fill="#7a1d6e" fillOpacity="0.75" />
             </g>
           </svg>
         </div>

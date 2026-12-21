@@ -60,7 +60,6 @@
         <circle cx="150" cy="150" r="20"/>
       </g>
       <rect x="-78" y="-92" width="156" height="184" rx="48" fill="url(#spot)"/>
-      <circle cx="0" cy="58" r="22" fill="#7a1d6e" fill-opacity="0.75"/>
     </g>
     <rect x="100" y="100" width="824" height="824" fill="url(#sheen)"/>
   </g>
