@@ -42,11 +42,25 @@ export function ImageSection({ shot, frame }: { shot: Shot; frame: ThermalFrame 
         </dd>
       </dl>
       {error && <p className="error">{error}</p>}
-      <p className="hint params">
-        {frame.width}×{frame.height} · ε {fmt(emissivity, 2)} · {fmt(distanceM, 1)} m · RH {fmt(humidityPct, 0)}% ·
-        refl {fmt(reflectedTempC, 1)} °C
-        {!shot.visual && ' · thermal only'}
-      </p>
+      {/* the measurement params and the frame's range, in two label/value columns */}
+      <dl className="params">
+        <dt>Size</dt>
+        <dd>
+          {frame.width}×{frame.height}
+        </dd>
+        <dt>Emissivity</dt>
+        <dd>{fmt(emissivity, 2)}</dd>
+        <dt>Distance</dt>
+        <dd>{fmt(distanceM, 1)} m</dd>
+        <dt>Humidity</dt>
+        <dd>{fmt(humidityPct, 0)}%</dd>
+        <dt>Reflected</dt>
+        <dd>{fmt(reflectedTempC, 1)} °C</dd>
+        <dt>Range</dt>
+        <dd>
+          {fmt(frame.minC, 1)} – {fmt(frame.maxC, 1)} °C
+        </dd>
+      </dl>
     </Section>
   )
 }

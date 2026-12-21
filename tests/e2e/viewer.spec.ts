@@ -229,7 +229,7 @@ test('a thermal image alone hides the underlay tools', async () => {
   const window = await single.firstWindow()
   await expect(window.locator('section[data-section="Image"] .files dd').first()).toBeVisible()
   await expect(window.locator('section[data-section="Underlay"]')).toHaveCount(0)
-  await expect(window.locator('.params')).toContainText('thermal only')
+  await expect(window.locator('section[data-section="Image"] .files')).toContainText('Load image')
   await expect(window.getByLabel('Out of band').locator('option[value=clear]')).toHaveCount(0)
   await window.screenshot({ path: join(SHOTS, 'viewer-thermal-only.png') })
   // a single image's bar names it and leads back to the start page
