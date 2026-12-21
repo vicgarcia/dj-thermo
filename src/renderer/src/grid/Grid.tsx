@@ -1,14 +1,14 @@
-// the folder view: a thumbnail per shot, selection, filters, batch apply and batch export.
-// selection lives in app state (state.selectedIds); focus, the range anchor, filters and the
-// thumbnail size are local to the screen.
+// the folder view: a thumbnail per shot, selection, batch apply and batch export. selection lives
+// in app state (state.selectedIds); focus, the range anchor and the thumbnail size are local to the
+// screen.
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { RenderSettings, Shot } from '@shared/types.ts'
 import { ExportDialog } from '../export/ExportDialog.tsx'
 import { settingsFor, useStore } from '../state.tsx'
 import { BatchPanel } from './BatchPanel.tsx'
-import { GridToolbar, type ShotFilter } from './GridToolbar.tsx'
-import { clickSelect, extendTo, pruneSelection } from './selection.ts'
+import { GridToolbar } from './GridToolbar.tsx'
+import { clickSelect, extendTo } from './selection.ts'
 import { type GridSection, ThumbGrid } from './ThumbGrid.tsx'
 import './grid.css'
 
@@ -34,19 +34,12 @@ function subfolder(root: string, path: string): string {
   return dir.startsWith(`${root}/`) ? dir.slice(root.length + 1) : dir
 }
 
-function matches(shot: Shot, filter: ShotFilter): boolean {
-  if (filter === 'visual') return shot.visual !== null
-  if (filter === 'thermal') return shot.visual === null
-  return true
-}
-
 export function Grid() {
   const { state, dispatch } = useStore()
   const scan = state.scan
   const allShots = useMemo(() => scan?.shots ?? [], [scan])
   const root = scan?.root ?? ''
 
-  const [filter, setFilter] = useState<ShotFilter>('all')
   const [thumbWidth, setThumbWidth] = useState(loadThumbWidth)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
@@ -60,16 +53,10 @@ export function Grid() {
     }
   }, [thumbWidth])
 
-  const counts = useMemo(() => {
-    const visual = allShots.filter((shot) => shot.visual).length
-    return { all: allShots.length, visual, thermal: allShots.length - visual }
-  }, [allShots])
-
   // one section per subfolder, in name order; the flat order is the sections concatenated
   const { sections, shots } = useMemo(() => {
     const groups = new Map<string, Shot[]>()
     for (const shot of allShots) {
-      if (!matches(shot, filter)) continue
       const key = subfolder(root, shot.thermal.path)
       const group = groups.get(key)
       if (group) group.push(shot)
@@ -79,17 +66,11 @@ export function Grid() {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([key, shots]) => ({ key, label: key || 'This folder', shots }))
     return { sections, shots: sections.flatMap((section) => section.shots) }
-  }, [allShots, filter, root])
+  }, [allShots, root])
 
   const order = useMemo(() => shots.map((shot) => shot.id), [shots])
   const selected = useMemo(() => new Set(state.selectedIds), [state.selectedIds])
   const focusedIndex = focusedId ? order.indexOf(focusedId) : -1
-
-  // a filter hides shots: drop them from the selection so batch actions only touch what is shown
-  useEffect(() => {
-    const kept = pruneSelection(state.selectedIds, order)
-    if (kept !== state.selectedIds) dispatch({ type: 'select', ids: kept })
-  }, [order, state.selectedIds, dispatch])
 
   const select = useCallback((ids: string[]) => dispatch({ type: 'select', ids }), [dispatch])
 
@@ -192,37 +173,27 @@ export function Grid() {
         <div className="grid-main">
           <GridToolbar
             root={root}
-            filter={filter}
-            counts={counts}
             thumbWidth={thumbWidth}
             minThumbWidth={MIN_THUMB_WIDTH}
             maxThumbWidth={MAX_THUMB_WIDTH}
             selectedCount={state.selectedIds.length}
             shownCount={shots.length}
-            onFilter={setFilter}
             onThumbWidth={setThumbWidth}
             onExport={() => setExporting(true)}
             onClose={() => dispatch({ type: 'close' })}
           />
-          {shots.length ? (
-            <ThumbGrid
-              sections={sections}
-              shots={shots}
-              thumbWidth={thumbWidth}
-              settingsOf={settingsOf}
-              selected={selected}
-              focusedIndex={focusedIndex}
-              onPick={onPick}
-              onOpen={onOpen}
-              onMove={onMove}
-              keysEnabled={!exporting}
-            />
-          ) : (
-            <div className="grid-empty">
-              <p>No shots match.</p>
-              <button onClick={() => setFilter('all')}>Show all</button>
-            </div>
-          )}
+          <ThumbGrid
+            sections={sections}
+            shots={shots}
+            thumbWidth={thumbWidth}
+            settingsOf={settingsOf}
+            selected={selected}
+            focusedIndex={focusedIndex}
+            onPick={onPick}
+            onOpen={onOpen}
+            onMove={onMove}
+            keysEnabled={!exporting}
+          />
         </div>
         <BatchPanel
           source={source}
@@ -234,7 +205,7 @@ export function Grid() {
       </div>
       <footer className="grid-status">
         <span>
-          {shots.length === allShots.length ? `${allShots.length} shots` : `${shots.length} of ${allShots.length} shots`}
+          {shots.length} shots
           {state.selectedIds.length > 0 && ` · ${state.selectedIds.length} selected`}
           {scan.unpaired.length > 0 && ` · ${scan.unpaired.length} unpaired files skipped`}
         </span>

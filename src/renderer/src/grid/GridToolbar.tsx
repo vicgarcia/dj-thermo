@@ -1,24 +1,12 @@
-// the row at the top of the thumbnail column: folder name, filters with counts, thumbnail size and
-// export
-
-export type ShotFilter = 'all' | 'visual' | 'thermal'
-
-const FILTERS: { value: ShotFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'visual', label: 'With visual' },
-  { value: 'thermal', label: 'Thermal only' },
-]
+// the row at the top of the thumbnail column: folder name, thumbnail size and export
 
 type Props = {
   root: string
-  filter: ShotFilter
-  counts: Record<ShotFilter, number>
   thumbWidth: number
   minThumbWidth: number
   maxThumbWidth: number
   selectedCount: number
   shownCount: number
-  onFilter: (filter: ShotFilter) => void
   onThumbWidth: (width: number) => void
   onExport: () => void
   onClose: () => void
@@ -36,21 +24,6 @@ export function GridToolbar(props: Props) {
           </svg>
         </button>
         <span className="main-bar-name">{folder}</span>
-      </div>
-
-      <div className="seg filters" role="radiogroup" aria-label="Filter">
-        {FILTERS.map(({ value, label }) => (
-          <button
-            key={value}
-            role="radio"
-            aria-checked={props.filter === value}
-            className={props.filter === value ? 'on' : ''}
-            onClick={() => props.onFilter(value)}
-          >
-            {label}
-            <span className="count">{props.counts[value]}</span>
-          </button>
-        ))}
       </div>
 
       <span className="bar-spacer" />

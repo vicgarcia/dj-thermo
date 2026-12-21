@@ -38,10 +38,3 @@ export function extendTo(order: string[], state: SelectionState, from: string, t
   const anchor = state.anchor && order.includes(state.anchor) ? state.anchor : from
   return { selected: rangeIds(order, anchor, to), anchor }
 }
-
-// selected ids still in `order` (e.g. after a filter hid some); same array when nothing changed
-export function pruneSelection(selected: string[], order: string[]): string[] {
-  const shown = new Set(order)
-  const kept = selected.filter((id) => shown.has(id))
-  return kept.length === selected.length ? selected : kept
-}

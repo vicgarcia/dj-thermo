@@ -1,5 +1,5 @@
 // opens a folder of many thermal shots (links to the fixture under DJI-style names, plus one broken
-// file) and checks the grid: rendered thumbnails, virtualization, selection, filters, batch apply,
+// file) and checks the grid: rendered thumbnails, virtualization, selection, batch apply,
 // the export sheet, and opening a shot in the viewer
 
 import { cp, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises'
@@ -78,7 +78,7 @@ test('renders thumbnails for the cells in view only', async () => {
   const mounted = await page.locator('.thumb').count()
   expect(mounted).toBeGreaterThan(5)
   expect(mounted).toBeLessThan(SHOTS)
-  await expect(page.locator('.filters')).toContainText(`All${SHOTS + 1}`)
+  await expect(page.locator('.grid-status')).toContainText(`${SHOTS + 1} shots`)
   await expect(page.locator('.thumb .badge').first()).toHaveText(/T only|T\+V/)
   // let the visible ones finish before the screenshot
   await expect
@@ -116,17 +116,6 @@ test('selects with click, ⌘-click, ⇧-click, ⌘A and Esc', async () => {
   await expect(page.locator('.thumb.focused')).toHaveAttribute('data-id', /_0006_T_/)
   await page.keyboard.press('Space')
   await expect(page.locator('.thumb.selected')).toHaveCount(2)
-})
-
-test('filters by kind', async () => {
-  // the visual pairs with one shot once the main process pairs files (the stub scan doesn't)
-  const withVisual = page.getByRole('radio', { name: /With visual/ })
-  const paired = Number(await withVisual.locator('.count').textContent())
-  await withVisual.click()
-  if (paired) await expect(page.locator('.thumb')).toHaveCount(paired)
-  else await expect(page.locator('.grid-empty')).toBeVisible()
-  await page.getByRole('radio', { name: /^All/ }).click()
-  await expect(page.locator('.thumb').first()).toBeVisible()
 })
 
 test('batch apply re-renders the selected thumbnails', async () => {

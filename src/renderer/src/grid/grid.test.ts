@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { computeLayout, GRID_PADDING, itemsInRows, moveFocus, visibleRows } from './layout.ts'
-import { clickSelect, extendTo, pruneSelection } from './selection.ts'
+import { clickSelect, extendTo } from './selection.ts'
 import { createThumbQueue } from './thumbQueue.ts'
 
 describe('computeLayout', () => {
@@ -68,11 +68,8 @@ describe('selection', () => {
     expect(state.selected).toEqual(['b', 'd', 'a', 'c'])
   })
 
-  it('extends with the keyboard and prunes hidden ids', () => {
+  it('extends with the keyboard', () => {
     expect(extendTo(order, { selected: ['c'], anchor: 'c' }, 'c', 'a').selected).toEqual(['a', 'b', 'c'])
-    const selected = ['a', 'b']
-    expect(pruneSelection(selected, order)).toBe(selected)
-    expect(pruneSelection(selected, ['b'])).toEqual(['b'])
   })
 })
 
