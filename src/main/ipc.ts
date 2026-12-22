@@ -159,9 +159,9 @@ export function registerIpc(): void {
     return path
   })
 
-  handle(IPC.showInFinder, (_window, value) => {
-    const path = absolutePath(value, 'showInFinder')
-    if (!canReveal(path)) throw new Error(`showInFinder: ${basename(path)} is not known to this session`)
+  handle(IPC.showInFolder, (_window, value) => {
+    const path = absolutePath(value, 'showInFolder')
+    if (!canReveal(path)) throw new Error(`showInFolder: ${basename(path)} is not known to this session`)
     shell.showItemInFolder(path)
   })
 }

@@ -28,7 +28,7 @@ export function ExportSummary({ outcome, onClose }: { outcome: ExportOutcome; on
       )}
       <div className="sheet-actions">
         {written > 0 && (
-          <button onClick={() => window.thermo.showInFinder(outcome.written[0]).catch(() => {})}>Show in Finder</button>
+          <button onClick={() => window.thermo.showInFolder(outcome.written[0]).catch(() => {})}>Show in Finder</button>
         )}
         <button className="accent" autoFocus onClick={onClose}>
           Done

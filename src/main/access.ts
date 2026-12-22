@@ -1,5 +1,5 @@
 // what the renderer may touch this session. readFile serves only images that a scan or dialog
-// handed to the renderer, writeExport writes only into folders the user picked, and showInFinder
+// handed to the renderer, writeExport writes only into folders the user picked, and showInFolder
 // reveals only paths the app already knows about. a compromised page can't read ~/.ssh this way.
 
 import type { ScanResult } from '@shared/types.ts'
