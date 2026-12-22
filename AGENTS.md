@@ -48,6 +48,9 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 
 Run after every change: `npm run lint && npm run typecheck && npm test`
 
+`.github/workflows/ci.yml` runs all of that and `npm run e2e` on macOS and Windows for every push
+to main and every pull request.
+
 ## Architecture
 
 - **Data flow:** main reads bytes (`window.thermo.readFile`) → renderer hands them to a worker →

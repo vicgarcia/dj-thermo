@@ -1,0 +1,57 @@
+# every push to main and every pull request, on both platforms the app ships for: lint, types,
+# unit tests, then the e2e suite against the built app (the SAM specs included, with the cached
+# model). a newer push to the same branch cancels the run it replaces
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      # a failure on one OS shouldn't hide whether the other passes
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+      - uses: actions/cache@v6
+        with:
+          path: resources/models
+          key: sam-${{ runner.os }}-${{ hashFiles('scripts/fetch-model.mjs') }}
+      - run: npm run fetch-model
+
+      - run: npm run e2e
+
+      # screenshots and error context from playwright, to see what a failure looked like
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-results-${{ runner.os }}
+          path: test-results
+          if-no-files-found: ignore
