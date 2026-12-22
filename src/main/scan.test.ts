@@ -75,12 +75,15 @@ describe('folder scans', () => {
     expect(message).toMatch(/no thermal images/i)
   })
 
-  test('an unreadable subfolder is skipped', async () => {
+  test('an unreadable subfolder is skipped', async ({ skip }) => {
     const root = join(dir, 'locked')
     await touch(join(root, T))
     await touch(join(root, 'secret', 'DJI_20260920110418_0006_T.JPG'))
     const unlock = await lock(join(root, 'secret'))
     try {
+      // root, and an elevated windows admin (as on ci runners), read through the lock
+      const readable = await readdir(join(root, 'secret')).then(() => true, () => false)
+      if (readable) skip('this user can read a locked folder')
       const { scan } = await scanPaths([root])
       expect(shotNames(scan)).toEqual([[T, null]])
     } finally {
