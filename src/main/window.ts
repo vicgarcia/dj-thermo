@@ -1,7 +1,7 @@
 // the app window and what counts as "the app" for navigation and ipc sender checks
 
 import { join } from 'node:path'
-import { BrowserWindow, type BrowserWindowConstructorOptions } from 'electron'
+import { app, BrowserWindow, type BrowserWindowConstructorOptions } from 'electron'
 import { isPageUrl, type Page } from './pageUrl.ts'
 
 const devUrl = process.env.ELECTRON_RENDERER_URL
@@ -28,6 +28,13 @@ const chrome: BrowserWindowConstructorOptions =
         titleBarOverlay: { color: BACKGROUND, symbolColor: '#e6e6e6', height: TITLEBAR_HEIGHT },
       }
 
+// a packaged app's windows take its executable's icon; in dev, windows would show electron's
+// (macOS dev sets the dock icon in index.ts instead)
+const devIcon =
+  app.isPackaged || process.platform === 'darwin'
+    ? undefined
+    : join(import.meta.dirname, '..', '..', 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png')
+
 // a new window at the landing page; `from` is the window it cascades from, if any
 export function createWindow(from?: BrowserWindow): BrowserWindow {
   const origin = from?.getBounds()
@@ -39,6 +46,7 @@ export function createWindow(from?: BrowserWindow): BrowserWindow {
     minHeight: 600,
     backgroundColor: BACKGROUND,
     ...chrome,
+    ...(devIcon && { icon: devIcon }),
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       sandbox: true,
