@@ -1,5 +1,6 @@
-# builds the installers and publishes them together as one GitHub release: the arm64 dmg on macOS,
-# the x64 and arm64 setup.exe files on Windows. runs when a version tag is pushed
+# builds the installers and publishes them together as one GitHub release with exactly two files:
+# the apple silicon (arm64) dmg from macOS and the x64 setup.exe from Windows. runs when a version
+# tag is pushed
 # (git tag v1.1.0 && git push origin v1.1.0); the tag must match package.json's version. run it by
 # hand from the Actions tab to get the installers as workflow artifacts, with no release
 name: release
@@ -19,10 +20,9 @@ jobs:
         include:
           # apple silicon, the only arch the dmg targets
           - os: macos-latest
-            installers: dist/*.dmg
-          # both windows archs from the x64 runner: there are no native modules to compile per arch
+            installers: dist/*-arm64.dmg
           - os: windows-latest
-            installers: dist/*-setup.exe
+            installers: dist/*-x64-setup.exe
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -76,6 +76,13 @@ jobs:
           pattern: installers-*
           merge-multiple: true
           path: dist
+
+      # one installer per OS, and nothing else, or no release
+      - name: check the installers
+        run: |
+          ls -l dist
+          test "$(ls dist | wc -l)" -eq 2
+          ls dist/*-arm64.dmg dist/*-x64-setup.exe
 
       - name: publish the release
         env:

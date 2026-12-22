@@ -1,6 +1,6 @@
 # dj-thermo
 
-Desktop app (Electron; macOS arm64, Windows x64 and arm64) for DJI radiometric thermal images (Matrice 4T and Mavic 3T R-JPEGs). Open one
+Desktop app (Electron; macOS arm64, Windows x64) for DJI radiometric thermal images (Matrice 4T and Mavic 3T R-JPEGs). Open one
 image, a thermal + visual pair, or a whole folder; browse a grid of rendered thumbnails; open a
 shot to set display mode, thresholds, palette, visual underlay, masks (including Segment Anything)
 and probes; export PNG or R-JPEG. It replaces the dji-thermal web viewer (`../dji-thermal`,
@@ -35,11 +35,11 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 - `npm run lint && npm run typecheck` — oxlint + tsc for both the node and web configs
 - `npm run fetch-model` — download the SAM ONNX files into `resources/models/` (pinned, sha256-checked; needed before `dist` and the sam e2e)
 - `npm run dist` — installers for the OS it runs on, in `dist/`: an ad-hoc signed arm64 dmg on macOS
-  (not notarized), unsigned x64 and arm64 NSIS installers on Windows (`dist:mac` / `dist:win` to
-  name one). Build each on its own OS
+  (not notarized), an unsigned x64 NSIS installer on Windows (`dist:mac` / `dist:win` to name one).
+  Build each on its own OS
 - Release: bump `version` in package.json, commit, then `git tag v<version> && git push origin v<version>`;
-  `.github/workflows/release.yml` checks, builds the dmg on macOS and both Windows installers on
-  Windows, and publishes one GitHub release with all three (electron-builder itself never publishes:
+  `.github/workflows/release.yml` checks, builds the arm64 dmg on macOS and the x64 installer on
+  Windows, and publishes one GitHub release with exactly those two (electron-builder never publishes:
   `--publish never`)
 - `scripts/icon.sh` — regenerate `build/icon.icns`, `build/icon.ico` and `build/icon.png` from `build/icon.svg`
   (needs `rsvg-convert` or ImageMagick; the `.icns` only on macOS)
