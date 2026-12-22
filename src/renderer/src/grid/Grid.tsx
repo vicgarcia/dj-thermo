@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { RenderSettings, Shot } from '@shared/types.ts'
 import { relativeFolder } from '@core/paths.ts'
 import { ExportDialog } from '../export/ExportDialog.tsx'
+import { hasMod, shortcut } from '../platform.ts'
 import { settingsFor, useStore } from '../state.tsx'
 import { BatchPanel } from './BatchPanel.tsx'
 import { GridToolbar } from './GridToolbar.tsx'
@@ -101,13 +102,14 @@ export function Grid() {
     [order, focusedId, state.selectedIds, anchorId, select],
   )
 
-  // ⌘A, Esc, Enter and Space; arrows are handled by ThumbGrid, which knows the columns
+  // ⌘A (Ctrl+A on windows), Esc, Enter and Space; arrows are handled by ThumbGrid, which knows
+  // the columns
   useEffect(() => {
     if (exporting) return
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
       if (target && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName)) return
-      if (event.key === 'a' && event.metaKey) {
+      if (event.key === 'a' && hasMod(event)) {
         event.preventDefault()
         select(order)
       } else if (event.key === 'Escape') {
@@ -203,8 +205,8 @@ export function Grid() {
           {scan.unpaired.length > 0 && ` · ${scan.unpaired.length} unpaired files skipped`}
         </span>
         <span className="hint">
-          click, ⌘-click, ⇧-click to select · arrows move · space toggles · ⌘A all · esc clears · ↵ or
-          double-click opens
+          click, {shortcut('mod+click')}, {shortcut('shift+click')} to select · arrows move · space
+          toggles · {shortcut('mod+a')} all · esc clears · {shortcut('enter')} or double-click opens
         </span>
       </footer>
       {exporting && (

@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import type { Band, OutsideStyle, PaletteName, RenderMode, RenderSettings } from '@shared/types.ts'
 import { OUTSIDE_LABELS, PALETTE_LABELS, PALETTES } from '@core/render.ts'
+import { shortcut } from '../platform.ts'
 
 const MODE_LABELS: Record<RenderMode, string> = { abs: 'Absolute', eq: 'Equalized', iso: 'Isotherms' }
 // a fixed band starts here until the user types one (typical roof and facade temperatures)
@@ -234,7 +235,7 @@ export function BatchPanel({ source, sourceLabel, targetCount, targetLabel, expo
 
       <section className="panel batch-export" data-section="Export">
         <h2>Export</h2>
-        <button className="accent" onClick={onExport} disabled={!targetCount} title="Export (⌘E)">
+        <button className="accent" onClick={onExport} disabled={!targetCount} title={`Export (${shortcut('mod+e')})`}>
           Export {exportLabel}…
         </button>
       </section>
