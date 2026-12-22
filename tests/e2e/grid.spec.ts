@@ -6,7 +6,7 @@ import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
-import { cssString, launch, linkOrCopy, ROOT } from './app.ts'
+import { cssString, launch, linkOrCopy, OPEN_TIMEOUT_MS, ROOT, shownShot } from './app.ts'
 
 const FIXTURES = join(ROOT, 'tests', 'fixtures')
 const THERMAL = join(FIXTURES, 'DJI_20260920110418_0005_T_wp06.JPG')
@@ -181,7 +181,9 @@ test('double-click opens the viewer', async () => {
   const name = thermalName(2)
   await cell(2).dblclick()
   await expect(page.locator('.grid-screen')).toBeHidden()
-  await expect(page.locator('section[data-section="Image"] .files dd').first()).toHaveText(name!)
+  await expect(shownShot(page).locator('section[data-section="Image"] .files dd').first()).toHaveText(name!, {
+    timeout: OPEN_TIMEOUT_MS,
+  })
   await page.screenshot({ path: join(RESULTS, 'grid-viewer.png') })
 })
 

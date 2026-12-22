@@ -1,10 +1,39 @@
 /* the single-shot viewer: header, stage, and the tool panel on the right (as the old web viewer) */
 
 .viewer {
+  position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
 }
+
+/* one shot's editor. the incoming one lays out and draws at full size, unseen, under the loading
+   screen until the viewer shows it */
+.viewer-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.viewer-view.incoming { position: absolute; inset: 0; visibility: hidden; }
+
+/* ---- loading screen ---- */
+/* blocks input at once; fades in after a beat, so a step to a shot that is already loaded doesn't
+   flash it */
+.viewer-loading {
+  position: absolute; inset: 0; z-index: 10; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  animation: viewer-loading-in 160ms ease-out 140ms both;
+}
+@keyframes viewer-loading-in { from { opacity: 0; } }
+.viewer-loading-card { display: grid; justify-items: center; gap: 14px; max-width: 520px; padding: 24px; text-align: center; }
+.viewer-loading-spinner {
+  width: 28px; height: 28px; border: 2px solid #2a2a2a; border-top-color: var(--accent);
+  border-radius: 50%; animation: viewer-loading-spin 0.9s linear infinite;
+}
+@keyframes viewer-loading-spin { to { transform: rotate(360deg); } }
+.viewer-loading-name { margin: 0; overflow-wrap: anywhere; }
+.viewer-loading-name span { color: var(--muted); }
+.viewer-loading-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+.viewer-loading-steps li { opacity: 0.5; }
+.viewer-loading-steps li.active { opacity: 1; color: var(--text); }
+.viewer-loading-steps li.done { opacity: 1; }
+.viewer-loading-steps li.done::after { content: ' ✓'; color: var(--accent); }
 
 /* the viewer's controls: the top row of the stage column (the tool panel runs full height beside it) */
 /* ruled off from the image like the grid's bar is from the thumbnails */

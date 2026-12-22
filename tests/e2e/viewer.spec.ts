@@ -6,7 +6,7 @@ import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
-import { launch, linkOrCopy, ROOT } from './app.ts'
+import { launch, linkOrCopy, OPEN_TIMEOUT_MS, ROOT, shownShot } from './app.ts'
 
 const THERMAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110418_0005_T_wp06.JPG')
 const VISUAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110419_0005_V_wp06.JPG')
@@ -32,6 +32,8 @@ test.beforeAll(async () => {
   app = await launch([THERMAL, VISUAL])
   page = await app.firstWindow()
   await page.setViewportSize({ width: 1440, height: 900 })
+  // the editor appears once the pair has decoded and aligned
+  await expect(shownShot(page)).toBeVisible({ timeout: OPEN_TIMEOUT_MS })
 })
 
 test.afterAll(async () => {
@@ -254,19 +256,21 @@ test('steps through a folder and keeps each shot\'s probes for the session', asy
   const folder = await launch([dir])
   const window = await folder.firstWindow()
   await window.locator('.thumb').first().dblclick()
-  await expect(window.locator('.viewer-position')).toHaveText('1 / 2')
-  await expect(window.locator('.viewer-back')).toBeVisible()
+  // stepping loads the next shot under a loading screen, so check the shot that is shown
+  const shot = shownShot(window)
+  await expect(shot.locator('.viewer-position')).toHaveText('1 / 2', { timeout: OPEN_TIMEOUT_MS })
+  await expect(shot.locator('.viewer-back')).toBeVisible()
   await window.getByRole('button', { name: 'Point', exact: true }).click()
   const box = (await window.getByTestId('frame').boundingBox())!
   await window.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   await expect(window.locator('li[data-probe="P1"]')).toBeVisible()
   await window.keyboard.press('Escape') // drops the tool
   await window.keyboard.press('ArrowRight')
-  await expect(window.locator('.viewer-position')).toHaveText('2 / 2')
-  await expect(window.locator('li[data-probe="P1"]')).toHaveCount(0)
+  await expect(shot.locator('.viewer-position')).toHaveText('2 / 2', { timeout: OPEN_TIMEOUT_MS })
+  await expect(shot.locator('li[data-probe="P1"]')).toHaveCount(0)
   await window.keyboard.press('ArrowLeft')
-  await expect(window.locator('.viewer-position')).toHaveText('1 / 2')
-  await expect(window.locator('li[data-probe="P1"]')).toBeVisible()
+  await expect(shot.locator('.viewer-position')).toHaveText('1 / 2', { timeout: OPEN_TIMEOUT_MS })
+  await expect(shot.locator('li[data-probe="P1"]')).toBeVisible()
   await window.keyboard.press('Escape') // no tool: back to the grid
   await expect(window.locator('.viewer')).toHaveCount(0)
   await folder.close()

@@ -58,6 +58,12 @@ to main and every pull request.
   The visual frame goes to `align.worker`, which returns the fit and a 1280x1024 underlay bitmap.
 - **Screens:** home → grid (more than one shot) → viewer. A single image or pair opens straight
   into the viewer. Folder, file dialog, window drop and command-line paths all produce a `ScanResult`.
+- **A shot opens whole.** `Viewer` blocks with `LoadingScreen` while the thermal decodes and the
+  visual aligns (not for SAM), mounts the `ShotView` hidden, and shows it once its stage has drawn
+  (`onDrawn`), so nothing fills in afterwards. The hooks read settled results synchronously
+  (`underlayResult`, `samState`) for that first render. A failed alignment still opens the shot (the
+  underlay panel says why); a failed decode shows the error. Decode and alignment time out after
+  `LOAD_TIMEOUT_MS`, and `rpc.ts` fails pending calls when a worker errors, so the screen never hangs.
 - **One app per user.** A second launch (Explorer's Open with or the taskbar jump list on Windows, a
   terminal anywhere) sends its paths to the running app through `requestSingleInstanceLock`'s
   data and quits; they join the same queue as macOS `open-file`.

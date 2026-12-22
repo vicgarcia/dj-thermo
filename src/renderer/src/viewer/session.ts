@@ -6,6 +6,7 @@ import type { FitResult, PaletteName, RenderMode, Shot, ThermalFrame } from '@sh
 import { readExif } from '@core/exif.ts'
 import { nominalScale } from '@core/align.ts'
 import { alignWorker, decodeWorker } from '../workers/clients.ts'
+import { withTimeout } from '../workers/rpc.ts'
 import type { MaskSet } from './masks.ts'
 import type { ProbeSet } from './probes.ts'
 import type { AutoSource } from './useSam.ts'
@@ -45,6 +46,11 @@ export const prefs: ViewerPrefs = {
   autoSource: 'visual',
 }
 
+// how long a decode or an alignment may take before the viewer reports it failed, so a worker that
+// never answers can't hold the loading screen up for good. ~7x the slowest alignment measured (on
+// a 4-core laptop, beside the sam load)
+export const LOAD_TIMEOUT_MS = 60_000
+
 // ---- decoded frames: a few recent ones, so stepping back and forth doesn't re-decode ----
 
 const FRAME_CACHE_SIZE = 4
@@ -58,7 +64,8 @@ export function loadFrame(shot: Shot): Promise<ThermalFrame> {
     frames.set(shot.id, cached)
     return cached
   }
-  const promise = window.thermo.readFile(shot.thermal.path).then((bytes) => decodeWorker.decode(bytes))
+  const decoded = window.thermo.readFile(shot.thermal.path).then((bytes) => decodeWorker.decode(bytes))
+  const promise = withTimeout(decoded, LOAD_TIMEOUT_MS, 'decoding took over a minute')
   frames.set(shot.id, promise)
   promise.catch(() => frames.delete(shot.id))
   while (frames.size > FRAME_CACHE_SIZE) frames.delete(frames.keys().next().value!)
@@ -74,15 +81,28 @@ export const UNDERLAY_SCALE = 2
 
 const underlays = new Map<string, Promise<Underlay>>()
 
+export type UnderlayResult = { status: 'ready'; underlay: Underlay } | { status: 'failed'; error: string }
+
+// settled alignments, so a viewer that waited for one can render it on its first frame
+const results = new Map<string, UnderlayResult>()
+
+const underlayKey = (shot: Shot) => `${shot.id}\n${shot.visual?.path ?? ''}`
+
+// the shot's alignment if it has settled (until a retry starts), else null
+export function underlayResult(shot: Shot): UnderlayResult | null {
+  return results.get(underlayKey(shot)) ?? null
+}
+
 // aligns the shot's visual frame to its thermal frame. successes are cached for the session, per
 // thermal and visual pair (the visual can be swapped in the Image panel); failures are not, so a
 // fixed align or exif step can be retried by reopening the shot
 export function loadUnderlay(shot: Shot, frame: ThermalFrame): Promise<Underlay> {
   const visual = shot.visual
   if (!visual) return Promise.reject(new Error('no visual frame'))
-  const key = `${shot.id}\n${visual.path}`
+  const key = underlayKey(shot)
   const cached = underlays.get(key)
   if (cached) return cached
+  results.delete(key)
   const promise = (async () => {
     const [thermalBytes, visualBytes] = await Promise.all([
       window.thermo.readFile(shot.thermal.path),
@@ -92,7 +112,7 @@ export function loadUnderlay(shot: Shot, frame: ThermalFrame): Promise<Underlay>
     const visualFocal = readExif(visualBytes).focalLength35mm
     if (!thermalFocal || !visualFocal) throw new Error('no 35 mm focal length in the exif')
     // the temps are structured-cloned, not transferred: the viewer keeps using them
-    const { fit, underlay } = await alignWorker.align(
+    const aligned = alignWorker.align(
       frame.temps,
       frame.width,
       frame.height,
@@ -101,9 +121,17 @@ export function loadUnderlay(shot: Shot, frame: ThermalFrame): Promise<Underlay>
       frame.width * UNDERLAY_SCALE,
       frame.height * UNDERLAY_SCALE,
     )
+    const { fit, underlay } = await withTimeout(aligned, LOAD_TIMEOUT_MS, 'alignment took over a minute')
     return { fit, bitmap: underlay }
   })()
   underlays.set(key, promise)
-  promise.catch(() => underlays.delete(key))
+  // recorded before any caller's own handlers run, which were attached after these
+  promise.then(
+    (underlay) => results.set(key, { status: 'ready', underlay }),
+    (error: Error) => {
+      results.set(key, { status: 'failed', error: error.message })
+      underlays.delete(key)
+    },
+  )
   return promise
 }

@@ -26,8 +26,18 @@ import { useUnderlay } from './useUnderlay.ts'
 // the old viewer's starting palette per mode
 const MODE_PALETTES = { abs: 'inferno', eq: 'inferno', iso: 'turbo' } as const
 
-// header: the row above the stage (Viewer's Header, which follows the current shot while this one stays up)
-export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFrame; header: ReactNode }) {
+type Props = {
+  shot: Shot
+  frame: ThermalFrame
+  header: ReactNode // the row above the stage
+  // false while the viewer blocks this shot (loading another, or this one not yet shown): menu
+  // commands such as export go to the active shot only
+  active: boolean
+  // once the stage has laid out and drawn, so the viewer can show the shot whole
+  onShown?: () => void
+}
+
+export function ShotView({ shot, frame, header, active, onShown }: Props) {
   const { state, dispatch } = useStore()
   const settings = settingsFor(state, shot.id)
   const session = sessionFor(shot.id)
@@ -155,13 +165,12 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
   )
 
   // ⌘E saves a PNG of the current view
-  useEffect(
-    () =>
-      window.thermo.onMenu((command) => {
-        if (command === 'export') void runExport('png')
-      }),
-    [runExport],
-  )
+  useEffect(() => {
+    if (!active) return
+    return window.thermo.onMenu((command) => {
+      if (command === 'export') void runExport('png')
+    })
+  }, [runExport, active])
 
   return (
     <div className="viewer-body">
@@ -186,6 +195,7 @@ export function ShotView({ shot, frame, header }: { shot: Shot; frame: ThermalFr
           onSamAccept={samAccept}
           onProbePoint={(x, y) => setProbes(addPoint(probes, x, y))}
           onToolOff={() => setTool(null)}
+          onDrawn={onShown}
         />
       </div>
       <aside className="viewer-panel side">
