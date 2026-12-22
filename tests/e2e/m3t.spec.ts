@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { readExif } from '../../src/core/exif.ts'
 import { decodeThermal, thermalData } from '../../src/core/rjpeg.ts'
-import { launch, ROOT } from './app.ts'
+import { launch, OPEN_TIMEOUT_MS, ROOT, shownShot } from './app.ts'
 
 const THERMAL = join(ROOT, 'tests', 'fixtures', 'm3t', 'DJI_20261022053139_0097_T.JPG')
 const VISUAL = join(ROOT, 'tests', 'fixtures', 'm3t', 'DJI_20261022053139_0097_V.JPG')
@@ -19,7 +19,10 @@ test('opens, aligns and exports an M3T pair', async () => {
   const page = await app.firstWindow()
   await page.setViewportSize({ width: 1440, height: 900 })
 
-  const image = page.locator('section[data-section="Image"]')
+  // the editor appears once the pair has decoded and aligned
+  const shot = shownShot(page)
+  await expect(shot).toBeVisible({ timeout: OPEN_TIMEOUT_MS })
+  const image = shot.locator('section[data-section="Image"]')
   await expect(image.locator('.files dd')).toHaveText(['DJI_20261022053139_0097_T.JPG', 'DJI_20261022053139_0097_V.JPG'])
   // the params grid, from APP4
   const params = image.locator('.params')
@@ -30,8 +33,8 @@ test('opens, aligns and exports an M3T pair', async () => {
   await expect(params).toContainText('25.0 °C')
 
   // the visual aligns into an underlay: a fit near the nominal 24 / 40 scale
-  const fit = page.locator('section[data-section="Underlay"] .hint')
-  await expect(fit).toContainText('edge score', { timeout: 30_000 })
+  const fit = shot.locator('section[data-section="Underlay"] .hint')
+  await expect(fit).toContainText('edge score')
   const text = (await fit.textContent()) ?? ''
   const scale = Number(/scale ([\d.]+)×/.exec(text)?.[1])
   expect(scale).toBeGreaterThan(0.9)

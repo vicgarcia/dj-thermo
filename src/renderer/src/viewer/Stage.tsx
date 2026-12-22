@@ -40,6 +40,8 @@ type Props = {
   onSamAccept: () => void
   onProbePoint: (x: number, y: number) => void
   onToolOff: () => void
+  // once the frame has its size and every layer has drawn at it
+  onDrawn?: () => void
 }
 
 export function Stage(props: Props) {
@@ -62,6 +64,17 @@ export function Stage(props: Props) {
     observer.observe(element)
     return () => observer.disconnect()
   }, [frame.width, frame.height])
+
+  // the layers draw on the next animation frame (useFrameEffect), from effects that ran before
+  // this one, so a frame requested here comes after their draws at the new size
+  const onDrawn = useRef(props.onDrawn)
+  onDrawn.current = props.onDrawn
+  const laidOut = size.width > 0
+  useEffect(() => {
+    if (!laidOut) return
+    const id = requestAnimationFrame(() => onDrawn.current?.())
+    return () => cancelAnimationFrame(id)
+  }, [laidOut])
 
   // a new tool starts clean
   useEffect(() => {

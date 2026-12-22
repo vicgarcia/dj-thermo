@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { thermalData } from '../../src/core/rjpeg.ts'
-import { launch, ROOT } from './app.ts'
+import { launch, OPEN_TIMEOUT_MS, ROOT, shownShot } from './app.ts'
 
 const THERMAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110418_0005_T_wp06.JPG')
 const VISUAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110419_0005_V_wp06.JPG')
@@ -30,11 +30,13 @@ test('loads the visual, aligns and exports an overlay R-JPEG that keeps the temp
   await page.setViewportSize({ width: 1440, height: 900 })
 
   // a thermal opened on its own starts thermal only, with no folder row
-  const image = page.locator('section[data-section="Image"]')
+  const shot = shownShot(page)
+  await expect(shot).toBeVisible({ timeout: OPEN_TIMEOUT_MS })
+  const image = shot.locator('section[data-section="Image"]')
   await expect(image.locator('.files dt')).toHaveText(['Thermal', 'Visual'])
   await expect(image.locator('.files dd').first()).toHaveText('DJI_20260920110418_0005_T_wp06.JPG')
   await expect(image.getByRole('button', { name: 'Load image' })).toBeVisible()
-  await expect(page.locator('section[data-section="Underlay"]')).toHaveCount(0)
+  await expect(shot.locator('section[data-section="Underlay"]')).toHaveCount(0)
 
   // the dialog opens on the likely partner; the stub records that and picks it
   await app.evaluate(({ dialog }, path) => {
@@ -46,13 +48,16 @@ test('loads the visual, aligns and exports an overlay R-JPEG that keeps the temp
     }) as never
   }, VISUAL)
   await image.getByRole('button', { name: 'Load image' }).click()
-  await expect(image.locator('.files dd').nth(1)).toHaveText('DJI_20260920110419_0005_V_wp06.JPG')
+  // the shot reopens with its visual once that has aligned
+  await expect(image.locator('.files dd').nth(1)).toHaveText('DJI_20260920110419_0005_V_wp06.JPG', {
+    timeout: OPEN_TIMEOUT_MS,
+  })
   const options = await app.evaluate(() => (globalThis as unknown as { visualDialogCalls: { defaultPath: string }[] }).visualDialogCalls)
   expect(options[0].defaultPath).toBe(VISUAL)
 
   // the golden fit from the python library: 0.97x nominal scale, shifted (-9, 6) thermal px
-  const fit = page.locator('section[data-section="Underlay"] .hint')
-  await expect(fit).toContainText('0.970', { timeout: 30_000 })
+  const fit = shot.locator('section[data-section="Underlay"] .hint')
+  await expect(fit).toContainText('0.970')
   await expect(fit).toContainText('(-9, 6)')
   await page.screenshot({ path: join(SHOTS, 'integration-underlay.png') })
 

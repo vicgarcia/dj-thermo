@@ -7,7 +7,7 @@
 import { copyFile, link, mkdtemp, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron as electron, type ElectronApplication } from '@playwright/test'
+import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
 
 export const ROOT = join(import.meta.dirname, '..', '..')
 export const MAIN = join(ROOT, 'out', 'main', 'index.js')
@@ -50,6 +50,14 @@ export async function linkOrCopy(target: string, path: string): Promise<void> {
     }
   }
 }
+
+// the viewer's shot once it is shown and usable. while a shot loads, and for the frame it draws
+// hidden, the viewer is busy and the previous and next shots can both be in the page
+export const shownShot = (page: Page) => page.locator('.viewer[aria-busy="false"] .viewer-view')
+
+// how long a shot may take to open: decode and alignment, beside the startup model load on a slow
+// runner
+export const OPEN_TIMEOUT_MS = 60_000
 
 // a css attribute-selector string for `value`: JSON's escaping of '\' and '"' is valid css, so
 // windows paths work in selectors like [data-id$=...]
