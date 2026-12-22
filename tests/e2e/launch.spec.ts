@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { launch, MAIN, profile, ROOT } from './app.ts'
+import { launch, MAIN, OPEN_TIMEOUT_MS, profile, ROOT, shownShot } from './app.ts'
 
 const FIXTURES = join(ROOT, 'tests', 'fixtures')
 const T = 'DJI_20260920110418_0005_T_wp06.JPG'
@@ -24,7 +24,9 @@ test('a second launch hands its file to the running app and quits', async () => 
   const code = await new Promise((resolve) => second.on('exit', resolve))
   expect(code).toBe(0)
 
-  await expect(page.locator('section[data-section="Image"] .files dd').first()).toHaveText(T)
+  await expect(shownShot(page).locator('section[data-section="Image"] .files dd').first()).toHaveText(T, {
+    timeout: OPEN_TIMEOUT_MS,
+  })
   expect(app.windows()).toHaveLength(1)
   await app.close()
   await shared.dispose()

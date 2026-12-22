@@ -236,6 +236,8 @@ test('a thermal image alone hides the underlay tools', async () => {
   copyFileSync(THERMAL, lone)
   const single = await launch([lone])
   const window = await single.firstWindow()
+  // the startup model load shares the cpu with this open, so give it the open's time
+  await expect(shownShot(window)).toBeVisible({ timeout: OPEN_TIMEOUT_MS })
   await expect(window.locator('section[data-section="Image"] .files dd').first()).toBeVisible()
   await expect(window.locator('section[data-section="Underlay"]')).toHaveCount(0)
   await expect(window.locator('section[data-section="Image"] .files')).toContainText('Load image')
