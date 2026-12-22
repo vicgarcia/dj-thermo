@@ -1,8 +1,14 @@
-// the macOS app menu. items the renderer acts on send a MenuCommand, including Open Image and
-// Open Folder: the renderer calls openImages / openFolder in response, the same path the home
-// screen buttons take. Open Recent is the native list; picking an item fires app 'open-file'.
+// the app menu. items the renderer acts on send a MenuCommand, including Open Image and Open
+// Folder: the renderer calls openImages / openFolder in response, the same path the home screen
+// buttons take.
 //
-// next / previous use ⌘→ / ⌘←, not bare arrows, so text inputs keep their arrow keys.
+// macOS shows it in the menu bar, with the app menu and Open Recent (the native list; picking an
+// item fires app 'open-file'). windows never shows it (the window has no menu bar, see window.ts)
+// but still needs it: its accelerators are the app's shortcuts there. recent files go to the
+// taskbar jump list instead (app.addRecentDocument), and File ends with Exit.
+//
+// next / previous use ⌘→ / ⌘← (Ctrl on windows), not bare arrows, so text inputs keep their
+// arrow keys.
 
 import { app, Menu, type MenuItemConstructorOptions } from 'electron'
 import type { MenuCommand } from '@shared/ipc.ts'
@@ -12,24 +18,31 @@ export function buildMenu(send: (command: MenuCommand) => void, newWindow: () =>
   const item = (label: string, accelerator: string, command: MenuCommand) =>
     ({ label, accelerator, click: () => send(command) }) satisfies MenuItemConstructorOptions
   const dev = !app.isPackaged
+  const mac = process.platform === 'darwin'
+  const separator = { type: 'separator' } as const
 
   const template: MenuItemConstructorOptions[] = [
-    { role: 'appMenu' },
+    ...(mac ? [{ role: 'appMenu' } as const] : []),
     {
       label: 'File',
       submenu: [
         item('Open Image…', 'CmdOrCtrl+O', 'open-images'),
         item('Open Folder…', 'Shift+CmdOrCtrl+O', 'open-folder'),
-        {
-          label: 'Open Recent',
-          role: 'recentDocuments',
-          submenu: [{ label: 'Clear Menu', role: 'clearRecentDocuments' }],
-        },
-        { type: 'separator' },
+        ...(mac
+          ? ([
+              {
+                label: 'Open Recent',
+                role: 'recentDocuments',
+                submenu: [{ label: 'Clear Menu', role: 'clearRecentDocuments' }],
+              },
+            ] satisfies MenuItemConstructorOptions[])
+          : []),
+        separator,
         item('Export…', 'CmdOrCtrl+E', 'export'),
-        { type: 'separator' },
+        separator,
         { label: 'New Window', accelerator: 'CmdOrCtrl+N', click: newWindow },
         { role: 'close' },
+        ...(mac ? [] : [separator, { role: 'quit', label: 'Exit' } as const]),
       ],
     },
     { role: 'editMenu' },
