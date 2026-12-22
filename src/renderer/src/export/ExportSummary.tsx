@@ -1,5 +1,6 @@
 // the end of a batch export: what was written, what failed, which shots lost their underlay
 
+import { fileManager } from '../platform.ts'
 import { type ExportOutcome, groupFailures } from './batch.ts'
 import { FailureList } from './FailureList.tsx'
 
@@ -28,7 +29,7 @@ export function ExportSummary({ outcome, onClose }: { outcome: ExportOutcome; on
       )}
       <div className="sheet-actions">
         {written > 0 && (
-          <button onClick={() => window.thermo.showInFolder(outcome.written[0]).catch(() => {})}>Show in Finder</button>
+          <button onClick={() => window.thermo.showInFolder(outcome.written[0]).catch(() => {})}>Show in {fileManager()}</button>
         )}
         <button className="accent" autoFocus onClick={onClose}>
           Done

@@ -1,5 +1,6 @@
-// save the current view as PNG (⌘E) or as an R-JPEG that keeps the thermal data
+// save the current view as PNG (⌘E, Ctrl+E on windows) or as an R-JPEG that keeps the thermal data
 
+import { shortcut } from '../platform.ts'
 import type { ExportKind } from './exportShot.ts'
 import { Section } from './Section.tsx'
 
@@ -13,7 +14,7 @@ export function ExportSection({ busy, message, onExport }: Props) {
   return (
     <Section title="Export">
       <div className="row split">
-        <button disabled={busy} title="⌘E" onClick={() => onExport('png')}>
+        <button disabled={busy} title={shortcut('mod+e')} onClick={() => onExport('png')}>
           Save PNG
         </button>
         <button disabled={busy} onClick={() => onExport('rjpeg')}>

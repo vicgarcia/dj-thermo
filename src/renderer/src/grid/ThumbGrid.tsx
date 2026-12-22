@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { RenderSettings, Shot } from '@shared/types.ts'
+import { hasMod } from '../platform.ts'
 import {
   CELL_GAP,
   computeLayout,
@@ -128,7 +129,8 @@ export function ThumbGrid(props: Props) {
     if (!keysEnabled) return
     function onKey(event: KeyboardEvent) {
       const direction = KEY_DIRECTIONS[event.key]
-      if (!direction || isTextTarget(event.target) || event.metaKey || event.altKey) return
+      // ⌘ / Ctrl + arrow belong to the menu's previous / next
+      if (!direction || isTextTarget(event.target) || hasMod(event) || event.altKey) return
       event.preventDefault()
       const next = focusedIndex < 0 ? 0 : moveFocus(layout, focusedIndex, direction)
       if (next >= 0) onMove(next, event.shiftKey)

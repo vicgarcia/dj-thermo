@@ -2,6 +2,7 @@
 // the drop itself; this screen only glows while something is dragged over it.
 
 import { useState } from 'react'
+import { shortcut } from '../platform.ts'
 import { useStore } from '../state.tsx'
 import './grid.css'
 
@@ -34,7 +35,7 @@ export function Home() {
     >
       <div className="home-card">
         <div className="home-mark" aria-hidden="true">
-          {/* the app icon (build/icon.svg) without its macOS padding and shadow */}
+          {/* the app icon (build/icon.svg) without its padding and shadow */}
           <svg viewBox="100 100 824 824">
             <defs>
               <linearGradient id="home-heat" x1="0" y1="1" x2="1" y2="0">
@@ -82,7 +83,7 @@ export function Home() {
               <b>Open Image</b>
               <small>a thermal _T file, with its visual frame if you have it</small>
             </span>
-            <kbd>⌘O</kbd>
+            <kbd>{shortcut('mod+o')}</kbd>
           </button>
           <button className="home-action" onClick={() => open(window.thermo.openFolder)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -92,7 +93,7 @@ export function Home() {
               <b>Open Folder</b>
               <small>a whole flight, subfolders included, as a grid</small>
             </span>
-            <kbd>⇧⌘O</kbd>
+            <kbd>{shortcut('mod+shift+o')}</kbd>
           </button>
         </div>
 
