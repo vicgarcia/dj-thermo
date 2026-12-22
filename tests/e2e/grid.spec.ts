@@ -160,14 +160,15 @@ test('batch exports png and r-jpeg into the chosen folder', async () => {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('thermo:menu', 'export'))
   await expect(sheet).toBeVisible()
   await sheet.getByRole('button', { name: /Choose Folder/ }).click()
-  await expect(sheet.locator('.summary')).toHaveText('2 exported', { timeout: 30_000 })
+  // decoding and rendering both shots, beside the app's startup model load
+  await expect(sheet.locator('.summary')).toHaveText('2 exported', { timeout: OPEN_TIMEOUT_MS })
   await page.screenshot({ path: join(RESULTS, 'grid-export-done.png') })
   await sheet.getByRole('button', { name: 'Done' }).click()
 
   await page.getByRole('button', { name: /^Export/ }).click()
   await sheet.getByRole('radio', { name: /R-JPEG/ }).click()
   await sheet.getByRole('button', { name: /Choose Folder/ }).click()
-  await expect(sheet.locator('.summary')).toHaveText(/exported|stopped/i, { timeout: 30_000 })
+  await expect(sheet.locator('.summary')).toHaveText(/exported|stopped/i, { timeout: OPEN_TIMEOUT_MS })
   await page.screenshot({ path: join(RESULTS, 'grid-export-rjpeg.png') })
   await sheet.getByRole('button', { name: 'Done' }).click()
   const files = await readdir(out)
