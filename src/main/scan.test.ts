@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, posix, win32 } from 'node:path'
@@ -22,8 +23,22 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  await rm(dir, { recursive: true, force: true })
+  // windows can hold a just-written file open for a moment (indexing, antivirus): retry
+  await rm(dir, { recursive: true, force: true, maxRetries: 5 })
 })
+
+const windows = process.platform === 'win32'
+
+// makes a folder unlistable and returns the undo. chmod means nothing to NTFS, so windows gets an
+// ACL that denies listing to Everyone (S-1-1-0), the current user included
+async function lock(folder: string): Promise<() => Promise<void>> {
+  if (windows) {
+    execFileSync('icacls', [folder, '/deny', '*S-1-1-0:(RD)'])
+    return async () => void execFileSync('icacls', [folder, '/remove:d', '*S-1-1-0'])
+  }
+  await chmod(folder, 0o000)
+  return () => chmod(folder, 0o755)
+}
 
 const shotNames = (scan: { shots: { thermal: { name: string }; visual: { name: string } | null }[] }) =>
   scan.shots.map((shot) => [shot.thermal.name, shot.visual?.name ?? null])
@@ -64,12 +79,12 @@ describe('folder scans', () => {
     const root = join(dir, 'locked')
     await touch(join(root, T))
     await touch(join(root, 'secret', 'DJI_20260920110418_0006_T.JPG'))
-    await chmod(join(root, 'secret'), 0o000)
+    const unlock = await lock(join(root, 'secret'))
     try {
       const { scan } = await scanPaths([root])
       expect(shotNames(scan)).toEqual([[T, null]])
     } finally {
-      await chmod(join(root, 'secret'), 0o755)
+      await unlock()
     }
   })
 
@@ -79,13 +94,17 @@ describe('folder scans', () => {
     expect(message).toMatch(/could not be found/)
   })
 
-  test('handles thousands of files', async () => {
+  // file creation is slow on windows (and under antivirus), so the files are written in parallel
+  // and the test gets more time than the default
+  test('handles thousands of files', { timeout: 60_000 }, async () => {
     const root = join(dir, 'many')
     await mkdir(root)
-    for (let i = 0; i < 2000; i++) {
-      const index = String(i).padStart(4, '0')
-      await writeFile(join(root, `DJI_20260920110400_${index}_T.JPG`), '')
-      await writeFile(join(root, `DJI_20260920110401_${index}_V.JPG`), '')
+    const names = Array.from({ length: 2000 }, (_, i) => String(i).padStart(4, '0')).flatMap((index) => [
+      `DJI_20260920110400_${index}_T.JPG`,
+      `DJI_20260920110401_${index}_V.JPG`,
+    ])
+    for (let at = 0; at < names.length; at += 200) {
+      await Promise.all(names.slice(at, at + 200).map((name) => writeFile(join(root, name), '')))
     }
     const { scan } = await scanPaths([root])
     expect(scan.shots).toHaveLength(2000)
@@ -236,9 +255,15 @@ describe('exports', () => {
 
 describe('validation', () => {
   test('paths must be absolute and normalized', () => {
-    expect(absolutePath('/a/b.jpg', 'x')).toBe('/a/b.jpg')
-    for (const bad of ['a.jpg', '/a/../b.jpg', '/a//b', '', 3, null, '/a\0b']) {
-      expect(() => absolutePath(bad, 'x')).toThrow(TypeError)
+    // what each OS's dialogs, drops and scans hand out
+    const good = windows ? ['C:\\a\\b.jpg', 'C:\\', 'e:\\DCIM', '\\\\nas\\drone\\b.jpg'] : ['/a/b.jpg', '/']
+    for (const path of good) expect(absolutePath(path, 'x')).toBe(path)
+    const bad = windows
+      ? // drive-relative, forward slashes, rooted without a drive, dot segments, doubled separators
+        ['C:a.jpg', 'C:/a/b.jpg', '/a/b.jpg', 'C:\\a\\..\\b.jpg', 'C:\\a\\\\b', 'C:\\a\0b']
+      : ['/a/../b.jpg', '/a//b', '/a\0b']
+    for (const path of [...bad, 'a.jpg', '', 3, null]) {
+      expect(() => absolutePath(path, 'x')).toThrow(TypeError)
     }
     expect(() => pathList('/a', 'x')).toThrow(TypeError)
     expect(() => pathList(Array(10_001).fill('/a'), 'x')).toThrow(TypeError)
