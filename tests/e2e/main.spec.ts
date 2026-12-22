@@ -4,8 +4,9 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron as electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
+import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
 import type { ThermoApi } from '../../src/shared/ipc.ts'
+import { launch, ROOT } from './app.ts'
 
 // the renderer's env.d.ts isn't part of the node tsconfig; page.evaluate bodies run in the page
 declare global {
@@ -14,7 +15,6 @@ declare global {
   }
 }
 
-const ROOT = join(import.meta.dirname, '..', '..')
 const FIXTURES = join(ROOT, 'tests', 'fixtures')
 const T = 'DJI_20260920110418_0005_T_wp06.JPG'
 const V = 'DJI_20260920110419_0005_V_wp06.JPG'
@@ -29,7 +29,7 @@ let out: string
 
 test.beforeAll(async () => {
   out = await mkdtemp(join(tmpdir(), 'dj-thermo-e2e-'))
-  app = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), FIXTURES] })
+  app = await launch([FIXTURES])
   page = await app.firstWindow()
 })
 
@@ -186,7 +186,8 @@ test('showInFolder only reveals known paths', async () => {
   })
   await page.evaluate((path) => window.thermo.showInFolder(path), join(out, 'shot.png'))
   const error = await page.evaluate(
-    () => window.thermo.showInFolder('/etc/hosts').then(() => null, (error: Error) => error.message),
+    (path) => window.thermo.showInFolder(path).then(() => null, (error: Error) => error.message),
+    join(ROOT, 'package.json'),
   )
   expect(error).toMatch(/not known/)
 })

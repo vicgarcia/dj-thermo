@@ -8,11 +8,11 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { _electron as electron, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import type { ThermoApi } from '../../src/shared/ipc.ts'
 import type { SamBackend, SamEmbedResult } from '../../src/shared/types.ts'
+import { launch, ROOT } from './app.ts'
 
-const ROOT = join(import.meta.dirname, '..', '..')
 const THERMAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110418_0005_T_wp06.JPG')
 const MODELS = join(ROOT, 'resources', 'models')
 const MODEL_FILES = [
@@ -55,7 +55,7 @@ for (const backends of [['webgpu', 'wasm'], ['wasm']] as SamBackend[][]) {
     const worker = await samWorkerAsset()
     // launched as `electron .` from the repo, like npm run dev, so main's app path (and with it
     // resources/models) is the repo root rather than out/main
-    const app = await electron.launch({ args: ['.'], cwd: ROOT })
+    const app = await launch([], { entry: '.', cwd: ROOT })
     const page = await app.firstWindow()
     page.on('console', (msg) => console.log(`[page] ${msg.text()}`))
 

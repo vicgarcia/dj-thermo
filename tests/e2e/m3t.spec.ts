@@ -5,17 +5,17 @@
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron as electron, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { readExif } from '../../src/core/exif.ts'
 import { decodeThermal, thermalData } from '../../src/core/rjpeg.ts'
+import { launch, ROOT } from './app.ts'
 
-const ROOT = join(import.meta.dirname, '..', '..')
 const THERMAL = join(ROOT, 'tests', 'fixtures', 'm3t', 'DJI_20261022053139_0097_T.JPG')
 const VISUAL = join(ROOT, 'tests', 'fixtures', 'm3t', 'DJI_20261022053139_0097_V.JPG')
 const SHOTS = join(ROOT, 'test-results')
 
 test('opens, aligns and exports an M3T pair', async () => {
-  const app = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), THERMAL, VISUAL] })
+  const app = await launch([THERMAL, VISUAL])
   const page = await app.firstWindow()
   await page.setViewportSize({ width: 1440, height: 900 })
 
