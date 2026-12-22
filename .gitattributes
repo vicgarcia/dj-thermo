@@ -1,0 +1,11 @@
+# lf everywhere, whatever core.autocrlf says, so a windows checkout matches the repo byte for byte
+# (shell scripts with crlf don't run; goldens and fixtures must never be touched)
+* text=auto eol=lf
+
+*.JPG binary
+*.jpg binary
+*.png binary
+*.icns binary
+*.ico binary
+*.f32 binary
+*.u8 binary
