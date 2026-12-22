@@ -1,9 +1,10 @@
 // the page-side SamApi: loads the bundled model through window.thermo.readModel (workers have no
 // ipc), hands it to sam.worker, and forwards embed / predict. the viewer imports `sam` from here.
 //
-// the model (~185 MB) loads on first use (status, embed or predict), or earlier through warmup().
-// status() reports not ready with no error while loading, ready once the sessions exist, or the
-// load error (a later embed / predict retries the load).
+// the model (~185 MB) loads once, through warmup(), which the app calls at startup so it loads in
+// the background while the landing page shows. status() and samState() only report: not ready with
+// no error while loading, ready once the sessions exist, or the load error. nothing retries a failed
+// load; embed and predict wait for the one in flight.
 
 import type { SamApi, SamBackend } from '@shared/types.ts'
 import { samWorker } from '../workers/clients.ts'
@@ -29,10 +30,10 @@ async function load(): Promise<SamInfo> {
   return samWorker.load(transfer(files, bytes.map((b) => b.buffer as ArrayBuffer)))
 }
 
-// starts loading the model if it isn't loaded or loading; resolves when it is ready. a failed load
-// is retried on the next call
+// starts loading the model, once; resolves when it is ready
 export function warmup(): Promise<SamInfo> {
   if (info) return Promise.resolve(info)
+  if (error) return Promise.reject(new Error(error))
   loading ??= load().then(
     (result) => {
       info = result
@@ -49,23 +50,33 @@ export function warmup(): Promise<SamInfo> {
   return loading
 }
 
+// the loaded model, waiting for the load in flight; never starts one
+async function loaded(): Promise<SamInfo> {
+  if (info) return info
+  if (loading) return loading
+  throw new Error(error ?? 'the auto-select model is not loaded')
+}
+
+export type SamState = { ready: boolean; backend: SamBackend | null; error: string | null }
+
+// where the load stands, synchronously, so a viewer can render it without waiting a tick
+export function samState(): SamState {
+  return { ready: info !== null, backend: info?.backend ?? null, error }
+}
+
 // which backend runs the model, and why webgpu was skipped if it was. null until loaded
 export function samInfo(): SamInfo | null {
   return info
 }
 
 export const sam: SamApi = {
-  // asking is a use: it starts the load, so a viewer polling status sees loading → ready
-  status: async () => {
-    if (!info && !loading && !error) warmup().catch(() => {})
-    return { ready: info !== null, backend: info?.backend ?? null, error }
-  },
+  status: async () => samState(),
   embed: async (image) => {
-    await warmup()
+    await loaded()
     return samWorker.embed(image)
   },
   predict: async (id, points, box) => {
-    await warmup()
+    await loaded()
     return samWorker.predict(id, points, box)
   },
 }
