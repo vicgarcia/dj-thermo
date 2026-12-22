@@ -12,8 +12,9 @@ type Props = {
 }
 
 export function GridToolbar(props: Props) {
-  // '/' has no name of its own: show it whole (a drive root shows as 'E:')
-  const folder = baseName(props.root) || props.root
+  // '/' has no name of its own, so it shows whole (a drive root shows as 'E:'); files from several
+  // windows drives have no common folder at all
+  const folder = baseName(props.root) || props.root || 'Several drives'
   return (
     <header className="main-bar grid-toolbar">
       <div className="main-bar-title" title={props.root}>

@@ -5,7 +5,7 @@
 
 import type { Dirent } from 'node:fs'
 import { readdir, readFile, stat } from 'node:fs/promises'
-import { basename, dirname, join, resolve, sep } from 'node:path'
+import { basename, dirname, join, parse, resolve, sep, type PlatformPath } from 'node:path'
 import { frameKind, pairShots, parseDjiName } from '@core/pairing.ts'
 import { isRadiometric } from '@core/rjpeg.ts'
 import type { ImageEntry, ScanResult, Shot } from '@shared/types.ts'
@@ -94,17 +94,25 @@ async function radiometric(entry: ImageEntry): Promise<boolean> {
   }
 }
 
-// the deepest folder containing every path (folders count as themselves)
-export function commonRoot(dirs: string[]): string {
+type PathFlavor = Pick<PlatformPath, 'sep' | 'parse'>
+
+// the deepest folder containing every path (folders count as themselves). works from each path's
+// real root, so windows gets 'C:\' rather than the drive-relative 'C:', and a UNC share stays
+// whole. paths on different drives have no common folder: ''. windows compares case-insensitively,
+// as NTFS does. the flavor is a parameter so tests can check both on any OS
+export function commonRoot(dirs: string[], flavor: PathFlavor = { sep, parse }): string {
   if (!dirs.length) return ''
-  const split = dirs.map((dir) => dir.split(sep))
+  const fold = flavor.sep === '\\' ? (part: string) => part.toLowerCase() : (part: string) => part
+  const root = flavor.parse(dirs[0]).root
+  if (dirs.some((dir) => fold(flavor.parse(dir).root) !== fold(root))) return ''
+  const split = dirs.map((dir) => dir.slice(root.length).split(flavor.sep).filter(Boolean))
   const common: string[] = []
   for (let i = 0; i < split[0].length; i++) {
     const part = split[0][i]
-    if (split.some((parts) => parts[i] !== part)) break
+    if (split.some((parts) => parts[i] === undefined || fold(parts[i]) !== fold(part))) break
     common.push(part)
   }
-  return common.join(sep) || sep
+  return root + common.join(flavor.sep)
 }
 
 const quote = (path: string) => `“${basename(path)}”`

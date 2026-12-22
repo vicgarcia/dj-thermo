@@ -1,6 +1,6 @@
 import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, posix, win32 } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { THERMAL_PATH } from '../../tests/fixtures.ts'
 import { numbered, sanitizeName, writeUnique } from './exports.ts'
@@ -232,9 +232,22 @@ describe('validation', () => {
     expect(() => pathList(Array(10_001).fill('/a'), 'x')).toThrow(TypeError)
   })
 
-  test('common root', () => {
-    expect(commonRoot(['/a/b/c', '/a/b/d'])).toBe('/a/b')
-    expect(commonRoot(['/a/b', '/a/b'])).toBe('/a/b')
-    expect(commonRoot(['/a', '/b'])).toBe('/')
+  test('common root, posix', () => {
+    expect(commonRoot(['/a/b/c', '/a/b/d'], posix)).toBe('/a/b')
+    expect(commonRoot(['/a/b', '/a/b'], posix)).toBe('/a/b')
+    expect(commonRoot(['/a', '/b'], posix)).toBe('/')
+    expect(commonRoot(['/a/B', '/a/b'], posix)).toBe('/a')
+  })
+
+  test('common root, windows', () => {
+    expect(commonRoot(['C:\\a\\b\\c', 'C:\\a\\b\\d'], win32)).toBe('C:\\a\\b')
+    // a drive root, never the drive-relative 'C:'
+    expect(commonRoot(['C:\\a', 'C:\\b'], win32)).toBe('C:\\')
+    expect(commonRoot(['E:\\'], win32)).toBe('E:\\')
+    // NTFS ignores case
+    expect(commonRoot(['C:\\Flight\\a', 'c:\\flight\\b'], win32)).toBe('C:\\Flight')
+    // nothing is shared across drives
+    expect(commonRoot(['C:\\a', 'D:\\a'], win32)).toBe('')
+    expect(commonRoot(['\\\\nas\\drone\\day1', '\\\\nas\\drone\\day2'], win32)).toBe('\\\\nas\\drone\\')
   })
 })
