@@ -13,7 +13,7 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 | `src/shared/types.ts` | contracts every part builds against: frames, shots, render settings, SAM |
 | `src/shared/ipc.ts` | `ThermoApi` (exposed as `window.thermo`) and the ipc channel names |
 | `src/core/` | pure TS, no DOM or Electron: `rjpeg` (temps, params, derived R-JPEG), `exif`, `pairing` (DJI names → shots), `paths` (path strings on either separator, for code without `node:path`), `align` (visual fit), `render` (temps → RGBA), `palettes.json` |
-| `src/main/` | main process: `index` (lifecycle, open-file queue), `window`, `pageUrl` (is a frame the app's own page), `ipc` (handlers), `scan`, `exports`, `access` (session allowlists), `validate`, `menu` |
+| `src/main/` | main process: `index` (lifecycle, open-file queue, single instance), `argv` (paths from a command line), `window`, `pageUrl` (is a frame the app's own page), `ipc` (handlers), `scan`, `exports`, `access` (session allowlists), `validate`, `menu` |
 | `src/preload/` | the `window.thermo` bridge; one ipc call per method |
 | `src/renderer/src/state.tsx` | app state (screens, scan, selection, per-shot settings), in memory |
 | `src/renderer/src/grid/` | home screen and the folder grid |
@@ -50,6 +50,9 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
   The visual frame goes to `align.worker`, which returns the fit and a 1280x1024 underlay bitmap.
 - **Screens:** home → grid (more than one shot) → viewer. A single image or pair opens straight
   into the viewer. Folder, file dialog, window drop and command-line paths all produce a `ScanResult`.
+- **One app per user.** A second launch (Explorer's Open with or the taskbar jump list on Windows, a
+  terminal anywhere) sends its paths to the running app through `requestSingleInstanceLock`'s
+  data and quits; they join the same queue as macOS `open-file`.
 - **The visual frame is optional everywhere.** Thermal-only shots get every tool; underlay
   controls hide, and SAM segments a grayscale render of the temperatures.
 - **The renderer can't read arbitrary paths.** `readFile` serves only files returned by a scan or
@@ -109,6 +112,10 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
 - The sam e2e drives the built `sam.worker-*.js` asset directly; `sam/client.ts` is only exercised
   in dev and by the viewer.
 - e2e runs add entries to the real macOS recent-documents list (under "Electron" when unpackaged).
+- Every e2e launch goes through `tests/e2e/app.ts` `launch()`, which gives it its own
+  `--user-data-dir`: the single-instance lock is per user data folder, so two apps sharing one
+  would hand their paths to each other. Playwright's `page.keyboard` never reaches menu
+  accelerators; send native keys with `webContents.sendInputEvent` (see `launch.spec.ts`).
 - `tests/fixtures` images carry real GPS. Fine locally; strip or replace them before publishing the repo.
 
 ## Out of scope (for now)
