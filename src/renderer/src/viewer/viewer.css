@@ -9,7 +9,7 @@
 /* the viewer's controls: the top row of the stage column (the tool panel runs full height beside it) */
 /* ruled off from the image like the grid's bar is from the thumbnails */
 .viewer-bar { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.viewer-position { color: var(--muted); font: 12px ui-monospace, Menlo, monospace; }
+.viewer-position { color: var(--muted); font: 12px var(--mono); }
 .viewer-steps { display: flex; gap: 2px; }
 
 .viewer-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -47,7 +47,7 @@
   padding: 3px 8px;
   border-radius: 4px;
   background: rgba(0, 0, 0, .7);
-  font: 12px ui-monospace, Menlo, monospace;
+  font: 12px var(--mono);
   pointer-events: none;
   display: none;
   white-space: pre;
@@ -81,7 +81,7 @@
 .viewer-panel button:hover:not(:disabled) { border-color: var(--muted); }
 .viewer-panel button:disabled { opacity: .5; cursor: default; }
 .viewer-panel select.wide { width: 100%; }
-.viewer-panel input[type=number] { width: 80px; text-align: right; font-family: ui-monospace, Menlo, monospace; }
+.viewer-panel input[type=number] { width: 80px; text-align: right; font-family: var(--mono); }
 .viewer-panel input[type=range] { width: 100%; accent-color: var(--accent); }
 .viewer-panel input[type=checkbox] { accent-color: var(--accent); }
 
@@ -102,13 +102,13 @@
   color: var(--muted);
   font-size: 11px;
 }
-.viewer-panel .mono { font: 12px ui-monospace, Menlo, monospace; }
+.viewer-panel .mono { font: 12px var(--mono); }
 
 .viewer-panel .files { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
 .viewer-panel .files dt { color: var(--muted); }
 .viewer-panel .files dd {
   margin: 0;
-  font: 11px/1.6 ui-monospace, Menlo, monospace;
+  font: 11px/1.6 var(--mono);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -127,14 +127,14 @@
   margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line);
 }
 .viewer-panel .params dt { color: var(--muted); }
-.viewer-panel .params dd { margin: 0; font: 11px/1.6 ui-monospace, Menlo, monospace; white-space: nowrap; }
+.viewer-panel .params dd { margin: 0; font: 11px/1.6 var(--mono); white-space: nowrap; }
 
 .viewer-panel .histogram { width: 100%; height: 110px; display: block; cursor: ew-resize; touch-action: none; }
 .viewer-panel .ends {
   display: flex;
   justify-content: space-between;
   color: var(--muted);
-  font: 11px ui-monospace, Menlo, monospace;
+  font: 11px var(--mono);
   margin: 6px 0 12px;
 }
 .viewer-panel .band-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }

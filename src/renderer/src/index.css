@@ -9,7 +9,11 @@
   --accent: #ff9f1c;
   /* the right-hand sidebar of the grid and the viewer */
   --sidebar-width: 340px;
-  font: 13px/1.4 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  /* each OS's own ui fonts: San Francisco on macOS, Segoe UI on windows. the macOS fonts come
+     first so macOS looks as it always has. --mono is repeated for canvas text in fonts.ts */
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', 'Helvetica Neue', sans-serif;
+  --mono: ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
+  font: 13px/1.4 var(--sans);
 }
 
 * { box-sizing: border-box; }

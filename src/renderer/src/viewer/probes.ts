@@ -5,6 +5,7 @@
 // thermal data, independent of masks and thresholds. the model is pure; paintProbes draws on any 2d
 // context, on screen (k = device pixel ratio) and onto exports (k = output width / 640).
 
+import { MONO_FONT } from '../fonts.ts'
 import { fmt } from './format.ts'
 import { addMask, commitRegion, emptyMaskSet, type Mask, type MaskSet, outline } from './masks.ts'
 
@@ -102,7 +103,7 @@ export function paintProbes(o: Context2d, grid: Grid, marks: ProbeMarks, width: 
   const cx = (x: number) => (x + 0.5) * sx
   const cy = (y: number) => (y + 0.5) * sy
   o.save()
-  o.font = `${11 * k}px ui-monospace, Menlo, monospace`
+  o.font = `${11 * k}px ${MONO_FONT}`
   o.textBaseline = 'middle'
   for (const area of marks.areas) {
     if (!('mean' in area.stats)) continue
