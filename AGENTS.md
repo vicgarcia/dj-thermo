@@ -24,7 +24,7 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 | `tests/fixtures/` | a sample M4T thermal + visual pair, `golden/` outputs from the Python library, and an M3T pair in `m3t/`. All carry a made-up GPS position and zeroed serials: the repo is public |
 | `tests/e2e/` | Playwright tests against the built app |
 | `scripts/goldens.py` | regenerates `tests/fixtures/golden/` and `src/core/palettes.json` from `../dji-thermal` |
-| `build/` | the app icon: `icon.svg` source, generated `icon.icns` (packaged) and `icon.png` (dev dock) |
+| `build/` | the app icon: `icon.svg` source, generated `icon.icns` (packaged macOS), `icon.ico` (packaged Windows, dev window icon there) and `icon.png` (dev dock) |
 | `resources/models/` | SAM ONNX files (gitignored, fetched by script; bundled as extraResources) |
 
 ## Commands
@@ -37,7 +37,8 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 - `npm run dist` — ad-hoc signed arm64 dmg in `dist/` (not notarized)
 - Release: bump `version` in package.json, commit, then `git tag v<version> && git push origin v<version>`;
   `.github/workflows/release.yml` checks, builds the dmg and publishes a GitHub release with it
-- `scripts/icon.sh` — regenerate `build/icon.icns` and `build/icon.png` from `build/icon.svg` (needs `rsvg-convert`)
+- `scripts/icon.sh` — regenerate `build/icon.icns`, `build/icon.ico` and `build/icon.png` from `build/icon.svg`
+  (needs `rsvg-convert` or ImageMagick; the `.icns` only on macOS)
 - `npm install` also runs `scripts/dev-app-name.mjs`, which renames the dev `Electron.app` so the menu bar reads "dj thermo"
 - `uv run scripts/goldens.py ../dji-thermal` — regenerate goldens (needs exiftool; rarely needed)
 
