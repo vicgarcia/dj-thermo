@@ -24,6 +24,9 @@ html, body, #root, .app { height: 100%; margin: 0; background: var(--bg); color:
 .app { display: flex; flex-direction: column; }
 .app > main { flex: 1; min-height: 0; height: auto; }
 .titlebar { flex: none; height: 40px; -webkit-app-region: drag; user-select: none; }
+/* windows draws classic, always-visible scrollbars: keep them thin and dark. macOS overlay
+   scrollbars are left as they are */
+:root:not([data-platform=darwin]) { scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
 
 /* the row of controls and info at the top of a screen's main area */
 .main-bar { flex: none; display: flex; align-items: center; gap: 10px; min-height: 30px; }
@@ -69,8 +72,11 @@ button:hover { border-color: var(--muted); }
   align-items: center;
   justify-content: center;
   gap: 12px;
-  -webkit-app-region: drag;
 }
+/* on macOS the whole empty start page moves the window. windows moves windows by the title strip
+   only: there a drag region also swallows clicks as caption clicks (double-click maximizes,
+   right-click opens the system menu) */
+:root[data-platform=darwin] .home { -webkit-app-region: drag; }
 .home button { -webkit-app-region: no-drag; }
 
 .grid-placeholder, .viewer-placeholder { padding: 48px 24px 24px; }

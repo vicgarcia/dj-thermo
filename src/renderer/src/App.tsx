@@ -45,7 +45,8 @@ export function App() {
 
   return (
     <div className="app" onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
-      {/* the native title bar is hidden: this strip holds the traffic lights and drags the window */}
+      {/* the native title bar is hidden: this strip drags the window and holds the macOS traffic
+          lights or the windows caption buttons (main/window.ts) */}
       <div className="titlebar" />
       {state.screen === 'home' && <Home />}
       {state.screen === 'grid' && <Grid />}
