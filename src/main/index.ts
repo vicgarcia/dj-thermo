@@ -17,6 +17,10 @@ import { buildMenu } from './menu.ts'
 import { scanPaths } from './scan.ts'
 import { createWindow, isAppUrl } from './window.ts'
 
+// windows groups taskbar buttons and the jump list's recent files by this id; it has to match the
+// one electron-builder gives the installer's shortcuts, its appId
+if (process.platform === 'win32' && app.isPackaged) app.setAppUserModelId('dev.vicgarcia.dj-thermo')
+
 // the window that main-initiated opens go to: the one focused last
 let window: BrowserWindow | null = null
 const loaded = new WeakSet<BrowserWindow>()
