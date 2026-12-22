@@ -179,14 +179,14 @@ test('saveImage writes where the dialog says', async () => {
   expect(await page.evaluate(() => window.thermo.saveImage('x.png', new Uint8Array([1])))).toBeNull()
 })
 
-test('showInFinder only reveals known paths', async () => {
-  // stubbed so the test doesn't open Finder windows
+test('showInFolder only reveals known paths', async () => {
+  // stubbed so the test doesn't open Finder or Explorer windows
   await app.evaluate(({ shell }) => {
     shell.showItemInFolder = () => {}
   })
-  await page.evaluate((path) => window.thermo.showInFinder(path), join(out, 'shot.png'))
+  await page.evaluate((path) => window.thermo.showInFolder(path), join(out, 'shot.png'))
   const error = await page.evaluate(
-    () => window.thermo.showInFinder('/etc/hosts').then(() => null, (error: Error) => error.message),
+    () => window.thermo.showInFolder('/etc/hosts').then(() => null, (error: Error) => error.message),
   )
   expect(error).toMatch(/not known/)
 })

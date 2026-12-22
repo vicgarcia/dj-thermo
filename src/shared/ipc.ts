@@ -4,7 +4,11 @@
 
 import type { ImageEntry, ScanResult } from './types.ts'
 
-// app menu items and shortcuts that the renderer acts on
+// the OS the app runs on, as node names it; the renderer uses it for shortcut labels and
+// platform-specific styling
+export type Platform = 'darwin' | 'win32' | 'linux'
+
+// app menu items and shortcuts that the renderer acts on (⌘ on macOS, Ctrl elsewhere)
 export type MenuCommand =
   | 'open-images' // ⌘O
   | 'open-folder' // ⇧⌘O
@@ -14,6 +18,8 @@ export type MenuCommand =
   | 'prev' // ⌘←
 
 export type ThermoApi = {
+  readonly platform: Platform
+
   // file dialog for one thermal image or a thermal + visual pair. a lone thermal opens thermal only
   // (see openVisual); a lone visual (_V/_W/_Z) brings its thermal from the same folder; two files
   // are paired whatever their names.
@@ -42,12 +48,14 @@ export type ThermoApi = {
   // writes into a folder returned by chooseExportFolder in this session (anything else is refused).
   // never overwrites: a taken name gets " (2)", " (3)", ... returns the written path
   writeExport(folder: string, name: string, bytes: Uint8Array): Promise<string>
-  showInFinder(path: string): Promise<void>
+  // reveals a file the session knows in Finder or Explorer
+  showInFolder(path: string): Promise<void>
 
   // returns an unsubscribe function
   onMenu(callback: (command: MenuCommand) => void): () => void
   // main opened something on its own: paths on the command line, files dropped on the Dock icon
-  // (macOS open-file). returns an unsubscribe function
+  // (macOS open-file), or files opened while the app was running (a second launch's command line,
+  // e.g. Open with on windows). returns an unsubscribe function
   onOpened(callback: (scan: ScanResult) => void): () => void
 }
 
@@ -62,7 +70,7 @@ export const IPC = {
   saveImage: 'thermo:save-image',
   chooseExportFolder: 'thermo:choose-export-folder',
   writeExport: 'thermo:write-export',
-  showInFinder: 'thermo:show-in-finder',
+  showInFolder: 'thermo:show-in-folder',
   menu: 'thermo:menu',
   opened: 'thermo:opened',
 } as const
