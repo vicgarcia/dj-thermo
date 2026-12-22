@@ -1,6 +1,6 @@
 # dj-thermo
 
-Desktop app (Electron, macOS arm64) for DJI radiometric thermal images (Matrice 4T and Mavic 3T R-JPEGs). Open one
+Desktop app (Electron; macOS arm64, Windows x64 and arm64) for DJI radiometric thermal images (Matrice 4T and Mavic 3T R-JPEGs). Open one
 image, a thermal + visual pair, or a whole folder; browse a grid of rendered thumbnails; open a
 shot to set display mode, thresholds, palette, visual underlay, masks (including Segment Anything)
 and probes; export PNG or R-JPEG. It replaces the dji-thermal web viewer (`../dji-thermal`,
@@ -34,7 +34,9 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 - `npm run e2e` — build, then Playwright against the built app
 - `npm run lint && npm run typecheck` — oxlint + tsc for both the node and web configs
 - `npm run fetch-model` — download the SAM ONNX files into `resources/models/` (pinned, sha256-checked; needed before `dist` and the sam e2e)
-- `npm run dist` — ad-hoc signed arm64 dmg in `dist/` (not notarized)
+- `npm run dist` — installers for the OS it runs on, in `dist/`: an ad-hoc signed arm64 dmg on macOS
+  (not notarized), unsigned x64 and arm64 NSIS installers on Windows (`dist:mac` / `dist:win` to
+  name one). Build each on its own OS
 - Release: bump `version` in package.json, commit, then `git tag v<version> && git push origin v<version>`;
   `.github/workflows/release.yml` checks, builds the dmg and publishes a GitHub release with it
 - `scripts/icon.sh` — regenerate `build/icon.icns`, `build/icon.ico` and `build/icon.png` from `build/icon.svg`
@@ -118,10 +120,19 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
   would hand their paths to each other. Playwright's `page.keyboard` never reaches menu
   accelerators; send native keys with `webContents.sendInputEvent` (see `launch.spec.ts`).
 - `tests/fixtures` images carry real GPS. Fine locally; strip or replace them before publishing the repo.
+- Windows: the window has no native title bar or menu bar (`titleBarOverlay` draws the caption
+  buttons over the page's empty title strip), but the app menu is still set: its accelerators are
+  the shortcuts. Page-side shortcut labels and the ⌘/Ctrl check go through `renderer/src/platform.ts`.
+- Windows: explorer integration (Open with for JPEGs, Open in dj thermo on folders and drives) is
+  registry entries in `build/installer.nsh`, kept off the default JPEG handler; electron-builder's
+  `fileAssociations` would take the default. Recent files go to the taskbar jump list, which needs
+  the app id set in `main/index.ts` to match electron-builder's `appId`.
+- Paths from main use the OS separator; the page splits them with `core/paths`, never on '/'.
+- Windows symlinks need admin rights: test folders use `linkOrCopy` from `tests/e2e/app.ts`.
 
 ## Out of scope (for now)
 
-Windows/Linux builds, code signing and notarizing, saving edits or sessions, video, non-DJI cameras.
+Linux builds, code signing and notarizing, saving edits or sessions, video, non-DJI cameras.
 
 ## Commits
 
