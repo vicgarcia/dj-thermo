@@ -39,10 +39,13 @@ test('menu shortcuts work with the menu bar hidden', async () => {
   await page.locator('.thumb').first().dblclick()
   await expect(page.locator('.viewer')).toBeVisible()
   // keys from playwright's page.keyboard never reach the menu (they skip the browser's key
-  // handling), so these go in as native input events
+  // handling), so these go in as native input events. those reach it only in the focused window,
+  // and with other apps open beside this one (parallel workers) it may not be
   const press = (keyCode: string) =>
     app.evaluate(({ BrowserWindow }, keyCode) => {
-      const contents = BrowserWindow.getAllWindows()[0].webContents
+      const window = BrowserWindow.getAllWindows()[0]
+      window.focus()
+      const contents = window.webContents
       contents.sendInputEvent({ type: 'keyDown', keyCode, modifiers: ['control'] })
       contents.sendInputEvent({ type: 'keyUp', keyCode, modifiers: ['control'] })
     }, keyCode)
