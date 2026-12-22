@@ -102,7 +102,9 @@ describe('resampleBox', () => {
   })
 })
 
-describe('fitVisual', () => {
+// a full-size fit is ~2 s of pure compute alone; with the other suites running in parallel, or on a
+// small ci runner, it can pass the default 5 s
+describe('fitVisual', { timeout: 30_000 }, () => {
   const meta = goldenMeta()
   const stepSize = (2 * FIT_SCALE_RANGE * meta.nominal_scale) / (FIT_SCALE_STEPS - 1)
 
