@@ -2,12 +2,12 @@
 // file) and checks the grid: rendered thumbnails, virtualization, selection, batch apply,
 // the export sheet, and opening a shot in the viewer
 
-import { cp, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { _electron as electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
+import { join, sep } from 'node:path'
+import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
+import { cssString, launch, linkOrCopy, ROOT } from './app.ts'
 
-const ROOT = join(import.meta.dirname, '..', '..')
 const FIXTURES = join(ROOT, 'tests', 'fixtures')
 const THERMAL = join(FIXTURES, 'DJI_20260920110418_0005_T_wp06.JPG')
 const VISUAL = join(FIXTURES, 'DJI_20260920110419_0005_V_wp06.JPG')
@@ -28,7 +28,7 @@ function thermalName(i: number): string {
 
 // the cell of shot i, by its id (mounted cells aren't in a fixed DOM order while scrolling)
 function cell(i: number) {
-  return page.locator(`.thumb[data-id$="/${thermalName(i)}"]`)
+  return page.locator(`.thumb[data-id$=${cssString(sep + thermalName(i))}]`)
 }
 
 // a cheap fingerprint of a thumbnail canvas: pixel spread (0 = blank) and a sum of the pixels
@@ -55,11 +55,11 @@ test.describe.configure({ mode: 'serial' })
 test.beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), SHOTS_DIR_PREFIX))
   // links keep the folder tiny: the fixture is ~2 MB
-  for (let i = 0; i < SHOTS; i++) await symlink(THERMAL, join(dir, thermalName(i)))
-  await symlink(VISUAL, join(dir, 'DJI_20260920110419_0005_V_wp06.JPG'))
+  for (let i = 0; i < SHOTS; i++) await linkOrCopy(THERMAL, join(dir, thermalName(i)))
+  await linkOrCopy(VISUAL, join(dir, 'DJI_20260920110419_0005_V_wp06.JPG'))
   // sorts last: a _T file that isn't a radiometric JPEG
   await writeFile(join(dir, 'DJI_20260920119999_9999_T_wp06.JPG'), 'not a jpeg')
-  app = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), dir] })
+  app = await launch([dir])
   page = await app.firstWindow()
 })
 
@@ -103,10 +103,10 @@ test('selects with click, ⌘-click, ⇧-click, ⌘A and Esc', async () => {
   await expect(page.locator('.thumb.selected')).toHaveCount(1)
   await cell(3).click({ modifiers: ['Shift'] })
   await expect(page.locator('.thumb.selected')).toHaveCount(4)
-  await cell(1).click({ modifiers: ['Meta'] })
+  await cell(1).click({ modifiers: ['ControlOrMeta'] })
   await expect(page.locator('.thumb.selected')).toHaveCount(3)
   await expect(page.locator('.grid-status')).toContainText('3 selected')
-  await page.keyboard.press('Meta+a')
+  await page.keyboard.press('ControlOrMeta+a')
   await expect(page.locator('.grid-status')).toContainText(`${SHOTS + 1} selected`)
   await page.keyboard.press('Escape')
   await expect(page.locator('.thumb.selected')).toHaveCount(0)

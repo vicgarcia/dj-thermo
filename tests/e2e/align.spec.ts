@@ -7,14 +7,14 @@
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { _electron as electron, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import type { ThermoApi } from '../../src/shared/ipc.ts'
 import { FIT_SCALE_RANGE, FIT_SCALE_STEPS } from '../../src/core/align.ts'
 import type { FitResult } from '../../src/shared/types.ts'
 import type { AlignTimings } from '../../src/renderer/src/workers/align.worker.ts'
 import { goldenMeta, GOLDEN, VISUAL_PATH } from '../fixtures.ts'
+import { launch, ROOT } from './app.ts'
 
-const ROOT = join(import.meta.dirname, '..', '..')
 const ASSETS = join(ROOT, 'out', 'renderer', 'assets')
 const UNDERLAY_WIDTH = 1280
 const UNDERLAY_HEIGHT = 1024
@@ -36,7 +36,7 @@ test('align worker fits the sample pair like the python', async () => {
   expect(workerFile, 'built align worker asset').toBeDefined()
   const meta = goldenMeta()
   // the visual goes on the command line because readFile serves only files opened in the session
-  const app = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), VISUAL_PATH] })
+  const app = await launch([VISUAL_PATH])
   const page = await app.firstWindow()
   await page.waitForLoadState('domcontentloaded')
 

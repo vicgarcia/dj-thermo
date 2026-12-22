@@ -2,12 +2,12 @@
 // drives the panels, a mask, a probe and the hover readout. screenshots land in
 // test-results/ for judging the layout against the old web viewer
 
-import { copyFileSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron as electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
+import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
+import { launch, linkOrCopy, ROOT } from './app.ts'
 
-const ROOT = join(import.meta.dirname, '..', '..')
 const THERMAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110418_0005_T_wp06.JPG')
 const VISUAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110419_0005_V_wp06.JPG')
 const SHOTS = join(ROOT, 'test-results')
@@ -15,12 +15,21 @@ const SHOTS = join(ROOT, 'test-results')
 // masks and probes both have Rect, Polygon and Auto, so their controls are found within a panel
 const panel = (page: Page, title: 'Masks' | 'Probes') => page.locator(`section[data-section="${title}"]`)
 
+// the client point at the centre of thermal pixel (x, y) of the 640x512 frame. aiming at a pixel's
+// edge reads either neighbour once a fractional display scale (125 % on many windows laptops)
+// rounds the mouse position
+type Box = { x: number; y: number; width: number; height: number }
+const pixel = (box: Box, x: number, y: number): [number, number] => [
+  box.x + ((x + 0.5) / 640) * box.width,
+  box.y + ((y + 0.5) / 512) * box.height,
+]
+
 let app: ElectronApplication
 let page: Page
 
 test.beforeAll(async () => {
   // both files: a thermal on its own would open thermal only
-  app = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), THERMAL, VISUAL] })
+  app = await launch([THERMAL, VISUAL])
   page = await app.firstWindow()
   await page.setViewportSize({ width: 1440, height: 900 })
 })
@@ -95,7 +104,7 @@ test('the threshold sliders fix the band and reset goes back to full range', asy
 
 test('hovering the image reads out °C', async () => {
   const box = (await page.getByTestId('frame').boundingBox())!
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.move(...pixel(box, 320, 256))
   await expect(page.getByTestId('readout')).toBeVisible()
   await expect(page.getByTestId('readout')).toContainText('°C')
   await expect(page.getByTestId('readout')).toContainText('(320, 256)')
@@ -126,7 +135,7 @@ test('a rect mask narrows the histogram range', async () => {
 test('point and area probes list their readings', async () => {
   await page.getByRole('button', { name: 'Point', exact: true }).click()
   const box = (await page.getByTestId('frame').boundingBox())!
-  await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.25)
+  await page.mouse.click(...pixel(box, 160, 128))
   const item = page.locator('li[data-probe="P1"]')
   await expect(item).toContainText(/-?\d+\.\d\d °C/)
   await expect(item).toContainText('at (160, 128)')
@@ -223,7 +232,7 @@ test('a thermal image alone hides the underlay tools', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dj-thermo-viewer-'))
   const lone = join(dir, 'DJI_20260920110418_0005_T_wp06.JPG')
   copyFileSync(THERMAL, lone)
-  const single = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), lone] })
+  const single = await launch([lone])
   const window = await single.firstWindow()
   await expect(window.locator('section[data-section="Image"] .files dd').first()).toBeVisible()
   await expect(window.locator('section[data-section="Underlay"]')).toHaveCount(0)
@@ -240,9 +249,9 @@ test('a thermal image alone hides the underlay tools', async () => {
 
 test('steps through a folder and keeps each shot\'s probes for the session', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dj-thermo-viewer-'))
-  symlinkSync(THERMAL, join(dir, 'DJI_20260920110418_0005_T_wp06.JPG'))
-  symlinkSync(THERMAL, join(dir, 'DJI_20260920110430_0006_T_wp06.JPG'))
-  const folder = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), dir] })
+  await linkOrCopy(THERMAL, join(dir, 'DJI_20260920110418_0005_T_wp06.JPG'))
+  await linkOrCopy(THERMAL, join(dir, 'DJI_20260920110430_0006_T_wp06.JPG'))
+  const folder = await launch([dir])
   const window = await folder.firstWindow()
   await window.locator('.thumb').first().dblclick()
   await expect(window.locator('.viewer-position')).toHaveText('1 / 2')

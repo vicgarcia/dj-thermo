@@ -7,10 +7,10 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron as electron, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { thermalData } from '../../src/core/rjpeg.ts'
+import { launch, ROOT } from './app.ts'
 
-const ROOT = join(import.meta.dirname, '..', '..')
 const THERMAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110418_0005_T_wp06.JPG')
 const VISUAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110419_0005_V_wp06.JPG')
 const SHOTS = join(ROOT, 'test-results')
@@ -25,7 +25,7 @@ function hasExiftool(): boolean {
 }
 
 test('loads the visual, aligns and exports an overlay R-JPEG that keeps the temperatures', async () => {
-  const app = await electron.launch({ args: [join(ROOT, 'out', 'main', 'index.js'), THERMAL] })
+  const app = await launch([THERMAL])
   const page = await app.firstWindow()
   await page.setViewportSize({ width: 1440, height: 900 })
 
