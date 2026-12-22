@@ -70,8 +70,10 @@ to main and every pull request.
 - **SAM 2.1 hiera-small** (`onnx-community/sam2.1-hiera-small-ONNX`, fp32, ~184 MB) runs in
   `sam.worker` on onnxruntime-web: WebGPU (~0.3 s embed, ~40 ms per click), single-thread WASM
   fallback (~12 s embed). The page loads the model bytes through `readModel` (workers have no ipc)
-  and transfers them in; the app warms it up when the viewer first opens. Pre/post-processing
-  (stretch to 1024², ImageNet mean/std, bilinear mask upsample) is in `sam/model.ts`.
+  and transfers them in. The app loads it once, at startup, in the background (`warmup` in
+  `App.tsx`); the viewer never waits for it. Auto stays disabled until it is ready, or shows why it
+  failed; nothing retries a failed load. Pre/post-processing (stretch to 1024², ImageNet mean/std,
+  bilinear mask upsample) is in `sam/model.ts`.
 - **Masks and probes draw the same way.** Both panels use `ToolControls` and `RegionItem`. Mask
   shapes (rect, polygon, brush, auto) go into the selected mask, add or subtract; each probe shape
   (rect, polygon, auto) is a new area probe (`addArea`), with no add / subtract. Area probes are a

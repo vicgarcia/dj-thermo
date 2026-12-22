@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SamBackend, SamBox, SamEmbedResult, SamPoint, ThermalFrame } from '@shared/types.ts'
-import { sam, samInfo } from '../sam/client.ts'
+import { sam, samInfo, type SamState, samState } from '../sam/client.ts'
 import { resampleMask, thermalGrayRgba } from './masks.ts'
 
 export type SamPrompt = { points: SamPoint[]; box: SamBox | null } // grid px
@@ -26,6 +26,12 @@ function backendLabel(backend: SamBackend | null): string {
   return backend === 'webgpu' ? 'WebGPU' : backend === 'wasm' ? 'CPU (slow)' : 'unknown backend'
 }
 const EMPTY_PROMPT: SamPrompt = { points: [], box: null }
+
+function stateText(state: SamState): string {
+  if (state.ready) return `Ready · ${backendLabel(state.backend)}${samInfo()?.webgpuError ? ' (no WebGPU)' : ''}`
+  if (state.error) return `Auto unavailable: ${state.error}`
+  return 'Loading the auto-select model…'
+}
 
 export type SamControl = {
   ready: boolean // the model can run; false disables the tool
@@ -59,8 +65,10 @@ async function sourceBitmap(input: Input, source: AutoSource): Promise<ImageBitm
 }
 
 export function useSam(input: Input): SamControl {
-  const [ready, setReady] = useState(false)
-  const [status, setStatus] = useState('Checking Segment Anything…')
+  // the model loads from app startup; it is often ready (or failed) before a shot opens, so start
+  // from where it stands rather than a loading state that flips a tick later
+  const [ready, setReady] = useState(() => samState().ready)
+  const [status, setStatus] = useState(() => stateText(samState()))
   const [prompt, setPrompt] = useState<SamPrompt>(EMPTY_PROMPT)
   // the latest prompt, for building the next one outside a render
   const promptRef = useRef<SamPrompt>(EMPTY_PROMPT)
@@ -78,15 +86,8 @@ export function useSam(input: Input): SamControl {
       const result = await sam.status().catch((err: Error) => ({ ready: false, backend: null, error: err.message }))
       if (cancelled) return
       setReady(result.ready)
-      if (result.ready) {
-        const info = samInfo()
-        setStatus(`Ready · ${backendLabel(result.backend)}${info?.webgpuError ? ' (no WebGPU)' : ''}`)
-      }
-      else if (result.error) setStatus(`Auto unavailable: ${result.error}`)
-      else {
-        setStatus('Loading the auto-select model…')
-        timer = window.setTimeout(poll, STATUS_POLL_MS)
-      }
+      setStatus(stateText(result))
+      if (!result.ready && !result.error) timer = window.setTimeout(poll, STATUS_POLL_MS)
     }
     poll()
     return () => {

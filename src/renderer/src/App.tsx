@@ -29,11 +29,11 @@ export function App() {
     [dispatch],
   )
 
-  // load SAM (185 MB, shader warm-up) once a shot is open, so the first mask click is fast; the
-  // grid alone never needs it
+  // load SAM (185 MB, session setup, a shader warm-up run) from startup, in the background, so it
+  // is usually ready by the time a shot opens. the viewer's auto tool stays off until it is
   useEffect(() => {
-    if (state.screen === 'viewer') warmup().catch(() => {})
-  }, [state.screen])
+    warmup().catch(() => {})
+  }, [])
 
   useEffect(() => window.thermo.onOpened((scan) => dispatch({ type: 'opened', scan })), [dispatch])
 
