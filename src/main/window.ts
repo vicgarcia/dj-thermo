@@ -1,22 +1,15 @@
 // the app window and what counts as "the app" for navigation and ipc sender checks
 
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { BrowserWindow, type BrowserWindowConstructorOptions } from 'electron'
+import { isPageUrl, type Page } from './pageUrl.ts'
 
 const devUrl = process.env.ELECTRON_RENDERER_URL
 const pageFile = join(import.meta.dirname, '../renderer/index.html')
-const pageUrl = pathToFileURL(pageFile).href
+const page: Page = { devUrl, file: pageFile }
 
 // the dev server's origin in dev, else exactly the bundled index.html (any hash or query)
-export function isAppUrl(url: string): boolean {
-  try {
-    if (devUrl) return new URL(url).origin === new URL(devUrl).origin
-    return url.split(/[?#]/)[0] === pageUrl
-  } catch {
-    return false
-  }
-}
+export const isAppUrl = (url: string) => isPageUrl(url, page)
 
 // how far a new window steps down and right from the one it was opened from, like Finder's cascade
 const CASCADE_OFFSET = 24
