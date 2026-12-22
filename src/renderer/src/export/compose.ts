@@ -15,6 +15,7 @@ import {
   type SelectionStats,
   selectionStats,
 } from '@core/render.ts'
+import { MONO_FONT } from '../fonts.ts'
 
 export type OverlayPainter = (
   context: OffscreenCanvasRenderingContext2D,
@@ -40,7 +41,7 @@ export type Context2d = CanvasRenderingContext2D | OffscreenCanvasRenderingConte
 const LEGEND_BAR_STEPS = 256
 // legend geometry at scale 1, as in the old viewer
 const LEGEND = { pad: 6, barWidth: 160, barHeight: 8, fontSize: 10, margin: 10, gap: 4, radius: 4 }
-const LEGEND_FONT = 'ui-monospace, Menlo, monospace'
+const LEGEND_FONT = MONO_FONT
 const JPEG_QUALITY = 0.95
 
 // output size: `size` when given (the R-JPEG picture is always 2x the thermal frame); otherwise 2x
