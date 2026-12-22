@@ -203,6 +203,16 @@ describe('exports', () => {
     expect(sanitizeName(`${'x'.repeat(300)}.png`)).toMatch(/^x{196}\.png$/)
   })
 
+  test('sanitizes names windows would refuse or rewrite', () => {
+    expect(sanitizeName('a<b>c"d|e?f*g.png')).toBe('a_b_c_d_e_f_g.png')
+    expect(sanitizeName('shot.png. ')).toBe('shot.png')
+    expect(sanitizeName('CON.png')).toBe('_CON.png')
+    expect(sanitizeName('nul')).toBe('_nul')
+    expect(sanitizeName('com1.tar.gz')).toBe('_com1.tar.gz')
+    expect(sanitizeName('console.png')).toBe('console.png')
+    expect(sanitizeName('lpt10.png')).toBe('lpt10.png')
+  })
+
   test('numbers before the extension', () => {
     expect(numbered('shot.png', 1)).toBe('shot.png')
     expect(numbered('shot.png', 2)).toBe('shot (2).png')
