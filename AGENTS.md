@@ -38,7 +38,9 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
   (not notarized), unsigned x64 and arm64 NSIS installers on Windows (`dist:mac` / `dist:win` to
   name one). Build each on its own OS
 - Release: bump `version` in package.json, commit, then `git tag v<version> && git push origin v<version>`;
-  `.github/workflows/release.yml` checks, builds the dmg and publishes a GitHub release with it
+  `.github/workflows/release.yml` checks, builds the dmg on macOS and both Windows installers on
+  Windows, and publishes one GitHub release with all three (electron-builder itself never publishes:
+  `--publish never`)
 - `scripts/icon.sh` — regenerate `build/icon.icns`, `build/icon.ico` and `build/icon.png` from `build/icon.svg`
   (needs `rsvg-convert` or ImageMagick; the `.icns` only on macOS)
 - `npm install` also runs `scripts/dev-app-name.mjs`, which renames the dev `Electron.app` so the menu bar reads "dj thermo"

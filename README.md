@@ -38,8 +38,8 @@ npm run dist                      # installers for this OS in dist/: the arm64 d
                                   # x64 and arm64 setup.exe files on Windows
 ```
 
-Pushing a `v*` tag that matches package.json's version builds the dmg on GitHub Actions and
-publishes it as a release.
+Pushing a `v*` tag that matches package.json's version builds the dmg on macOS and the Windows
+installers on Windows, on GitHub Actions, and publishes them together as a release.
 
 ## Develop
 

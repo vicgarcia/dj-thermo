@@ -1,6 +1,7 @@
-# builds the arm64 dmg and publishes it as a GitHub release. runs when a version tag is pushed
-# (git tag v0.1.0 && git push origin v0.1.0); the tag must match package.json's version.
-# run it by hand from the Actions tab to get the dmg as a workflow artifact, with no release
+# builds the installers and publishes them together as one GitHub release: the arm64 dmg on macOS,
+# the x64 and arm64 setup.exe files on Windows. runs when a version tag is pushed
+# (git tag v1.1.0 && git push origin v1.1.0); the tag must match package.json's version. run it by
+# hand from the Actions tab to get the installers as workflow artifacts, with no release
 name: release
 
 on:
@@ -12,9 +13,20 @@ permissions:
   contents: write
 
 jobs:
-  dmg:
-    # apple silicon, the only arch the dmg targets
-    runs-on: macos-latest
+  build:
+    strategy:
+      matrix:
+        include:
+          # apple silicon, the only arch the dmg targets
+          - os: macos-latest
+            installers: dist/*.dmg
+          # both windows archs from the x64 runner: there are no native modules to compile per arch
+          - os: windows-latest
+            installers: dist/*-setup.exe
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
 
@@ -42,19 +54,32 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: resources/models
-          key: sam-${{ hashFiles('scripts/fetch-model.mjs') }}
+          key: sam-${{ runner.os }}-${{ hashFiles('scripts/fetch-model.mjs') }}
       - run: npm run fetch-model
 
       - run: npm run dist
 
       - uses: actions/upload-artifact@v7
         with:
-          name: dmg
-          path: dist/*.dmg
+          name: installers-${{ runner.os }}
+          path: ${{ matrix.installers }}
           if-no-files-found: error
 
+  # one release with every installer, only once all of them built
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: dist
+
       - name: publish the release
-        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.dmg --title "$GITHUB_REF_NAME" --generate-notes
+        run: >-
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
