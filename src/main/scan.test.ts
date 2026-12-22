@@ -29,7 +29,7 @@ const shotNames = (scan: { shots: { thermal: { name: string }; visual: { name: s
   scan.shots.map((shot) => [shot.thermal.name, shot.visual?.name ?? null])
 
 describe('folder scans', () => {
-  test('walks subfolders, skips hidden ones and pairs within each folder', async () => {
+  test('walks subfolders, skips hidden and system ones and pairs within each folder', async () => {
     const root = join(dir, 'flight')
     await touch(join(root, T))
     await touch(join(root, V))
@@ -39,6 +39,8 @@ describe('folder scans', () => {
     await touch(join(root, 'IMG_1234.JPG'))
     await touch(join(root, '.hidden.JPG'))
     await touch(join(root, '.cache', 'DJI_20260920130000_0009_T.JPG'))
+    await touch(join(root, '$RECYCLE.BIN', 'S-1-5-21', '$RX1Y2Z3.JPG'))
+    await touch(join(root, 'System Volume Information', 'DJI_20260920130000_0010_T.JPG'))
     const { scan, message } = await scanPaths([root])
     expect(message).toBeNull()
     expect(scan.root).toBe(root)

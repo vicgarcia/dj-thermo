@@ -25,7 +25,10 @@ export type ScanOutcome = { scan: ScanResult; message: string | null }
 
 type Walk = { files: string[]; truncated: boolean; unreadable: string[] }
 
-const hidden = (name: string) => name.startsWith('.')
+// dot files, and the system folders windows puts at a drive root (an SD card opened whole): the
+// recycle bin keeps deleted photos as $R....JPG, which would otherwise count as unpaired images
+const SYSTEM_FOLDERS = new Set(['$recycle.bin', 'system volume information'])
+const hidden = (name: string) => name.startsWith('.') || SYSTEM_FOLDERS.has(name.toLowerCase())
 
 async function walk(dir: string, state: Walk, depth = 0): Promise<void> {
   let dirents: Dirent[]
