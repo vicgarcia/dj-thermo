@@ -13,7 +13,7 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 | `src/shared/types.ts` | contracts every part builds against: frames, shots, render settings, SAM |
 | `src/shared/ipc.ts` | `ThermoApi` (exposed as `window.thermo`) and the ipc channel names |
 | `src/core/` | pure TS, no DOM or Electron: `rjpeg` (temps, params, derived R-JPEG), `exif`, `pairing` (DJI names → shots), `paths` (path strings on either separator, for code without `node:path`), `align` (visual fit), `render` (temps → RGBA), `palettes.json` |
-| `src/main/` | main process: `index` (lifecycle, open-file queue), `window`, `ipc` (handlers), `scan`, `exports`, `access` (session allowlists), `validate`, `menu` |
+| `src/main/` | main process: `index` (lifecycle, open-file queue), `window`, `pageUrl` (is a frame the app's own page), `ipc` (handlers), `scan`, `exports`, `access` (session allowlists), `validate`, `menu` |
 | `src/preload/` | the `window.thermo` bridge; one ipc call per method |
 | `src/renderer/src/state.tsx` | app state (screens, scan, selection, per-shot settings), in memory |
 | `src/renderer/src/grid/` | home screen and the folder grid |
