@@ -1,5 +1,7 @@
 // the row at the top of the thumbnail column: folder name and thumbnail size
 
+import { baseName } from '@core/paths.ts'
+
 type Props = {
   root: string
   thumbWidth: number
@@ -10,7 +12,8 @@ type Props = {
 }
 
 export function GridToolbar(props: Props) {
-  const folder = props.root.split('/').filter(Boolean).pop() ?? props.root
+  // '/' has no name of its own: show it whole (a drive root shows as 'E:')
+  const folder = baseName(props.root) || props.root
   return (
     <header className="main-bar grid-toolbar">
       <div className="main-bar-title" title={props.root}>
