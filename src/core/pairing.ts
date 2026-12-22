@@ -10,6 +10,7 @@
 // visual is used at most once and the result doesn't depend on input order.
 
 import type { DjiName, FrameKind, ImageEntry, Shot } from '@shared/types.ts'
+import { folderOf } from './paths.ts'
 
 // a thermal and visual frame of one shot are written a second or two apart
 export const MAX_PAIR_GAP_S = 10
@@ -38,11 +39,6 @@ function seconds(timestamp: string): number {
   const part = (start: number, end: number) => Number(timestamp.slice(start, end))
   const ms = Date.UTC(part(0, 4), part(4, 6) - 1, part(6, 8), part(8, 10), part(10, 12), part(12, 14))
   return ms / 1000
-}
-
-// core stays free of node:path so it runs in workers; macOS paths use '/', windows-style ones '\'
-function folderOf(path: string): string {
-  return path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'), 0))
 }
 
 const byName = (a: ImageEntry, b: ImageEntry) =>
