@@ -72,6 +72,15 @@ export function wrap<T extends Handlers>(worker: Worker): Remote<T> {
     if (response.ok) entry.resolve(response.value)
     else entry.reject(new Error(response.error))
   }
+  // a worker that fails to load, throws outside a call or sends what can't be read answers none of
+  // the calls waiting on it: fail them all rather than leave them (and a loading screen) pending
+  const failAll = (detail: string) => {
+    const error = new Error(`worker failed: ${detail}`)
+    for (const entry of pending.values()) entry.reject(error)
+    pending.clear()
+  }
+  worker.onerror = (event: ErrorEvent) => failAll(event.message || 'unknown error')
+  worker.onmessageerror = () => failAll('an unreadable message')
   return new Proxy({} as Remote<T>, {
     get: (_target, method: string) => (...args: unknown[]) =>
       new Promise((resolve, reject) => {
@@ -80,5 +89,22 @@ export function wrap<T extends Handlers>(worker: Worker): Remote<T> {
         const { values, list } = unwrapArgs(args)
         worker.postMessage({ id, method, args: values } satisfies Request, list)
       }),
+  })
+}
+
+// rejects with `message` if `promise` hasn't settled within `ms`; the work itself carries on
+export function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (reason: unknown) => {
+        clearTimeout(timer)
+        reject(reason)
+      },
+    )
   })
 }
