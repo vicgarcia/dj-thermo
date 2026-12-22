@@ -47,17 +47,14 @@ mac:
 dmg:
   writeUpdateInfo: false
 win:
-  # one installer per arch: a combined one would carry the ~180 MB model twice
+  # x64 only (Arm PCs run it under emulation)
   target:
     - target: nsis
-      arch:
-        - x64
-        - arm64
+      arch: x64
   # no space in the program's name, so it is easy to run from a terminal. not code signed (that
   # needs a paid certificate): SmartScreen asks once, under More info ▸ Run anyway
   executableName: dj-thermo
 nsis:
-  buildUniversalInstaller: false
   # an assisted installer: per user by default (no admin prompt), per machine or another folder if
   # the user asks
   oneClick: false
