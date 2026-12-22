@@ -46,3 +46,26 @@ mac:
           - public.folder
 dmg:
   writeUpdateInfo: false
+win:
+  # one installer per arch: a combined one would carry the ~180 MB model twice
+  target:
+    - target: nsis
+      arch:
+        - x64
+        - arm64
+  # no space in the program's name, so it is easy to run from a terminal. not code signed (that
+  # needs a paid certificate): SmartScreen asks once, under More info ▸ Run anyway
+  executableName: dj-thermo
+nsis:
+  buildUniversalInstaller: false
+  # an assisted installer: per user by default (no admin prompt), per machine or another folder if
+  # the user asks
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  shortcutName: dj thermo
+  uninstallDisplayName: dj thermo
+  artifactName: dj-thermo-${version}-${arch}-setup.${ext}
+  # Open with for JPEGs and Open in dj thermo for folders and drives, never the default viewer
+  include: build/installer.nsh
