@@ -30,7 +30,10 @@ test('a second launch hands its file to the running app and quits', async () => 
   await shared.dispose()
 })
 
-test('menu shortcuts work, with or without a menu bar', async () => {
+// macOS always shows its menu bar, and AppKit takes key equivalents only from real key events,
+// which sendInputEvent doesn't make
+test('menu shortcuts work with the menu bar hidden', async () => {
+  test.skip(process.platform === 'darwin', 'the menu bar is always shown on macOS')
   const app = await launch([FIXTURES])
   const page = await app.firstWindow()
   await page.locator('.thumb').first().dblclick()
@@ -40,9 +43,8 @@ test('menu shortcuts work, with or without a menu bar', async () => {
   const press = (keyCode: string) =>
     app.evaluate(({ BrowserWindow }, keyCode) => {
       const contents = BrowserWindow.getAllWindows()[0].webContents
-      const modifiers = [process.platform === 'darwin' ? 'meta' : 'control'] as ['meta' | 'control']
-      contents.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
-      contents.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
+      contents.sendInputEvent({ type: 'keyDown', keyCode, modifiers: ['control'] })
+      contents.sendInputEvent({ type: 'keyUp', keyCode, modifiers: ['control'] })
     }, keyCode)
 
   // Show Grid

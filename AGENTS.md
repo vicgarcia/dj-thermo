@@ -123,7 +123,8 @@ to main and every pull request.
 - Every e2e launch goes through `tests/e2e/app.ts` `launch()`, which gives it its own
   `--user-data-dir`: the single-instance lock is per user data folder, so two apps sharing one
   would hand their paths to each other. Playwright's `page.keyboard` never reaches menu
-  accelerators; send native keys with `webContents.sendInputEvent` (see `launch.spec.ts`).
+  accelerators; send native keys with `webContents.sendInputEvent` (see `launch.spec.ts`). That
+  reaches them on windows only: macOS menus take key equivalents from real key events alone.
 - `tests/fixtures` images carry real GPS. Fine locally; strip or replace them before publishing the repo.
 - Windows: the window has no native title bar or menu bar (`titleBarOverlay` draws the caption
   buttons over the page's empty title strip), but the app menu is still set: its accelerators are
