@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { RenderSettings, Shot } from '@shared/types.ts'
+import { relativeFolder } from '@core/paths.ts'
 import { ExportDialog } from '../export/ExportDialog.tsx'
 import { settingsFor, useStore } from '../state.tsx'
 import { BatchPanel } from './BatchPanel.tsx'
@@ -25,13 +26,6 @@ function loadThumbWidth(): number {
   } catch {
     return DEFAULT_THUMB_WIDTH
   }
-}
-
-// folder of `path` relative to the scan root; '' for the root itself
-function subfolder(root: string, path: string): string {
-  const dir = path.slice(0, path.lastIndexOf('/'))
-  if (dir === root) return ''
-  return dir.startsWith(`${root}/`) ? dir.slice(root.length + 1) : dir
 }
 
 export function Grid() {
@@ -57,7 +51,7 @@ export function Grid() {
   const { sections, shots } = useMemo(() => {
     const groups = new Map<string, Shot[]>()
     for (const shot of allShots) {
-      const key = subfolder(root, shot.thermal.path)
+      const key = relativeFolder(root, shot.thermal.path)
       const group = groups.get(key)
       if (group) group.push(shot)
       else groups.set(key, [shot])
