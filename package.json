@@ -1,7 +1,7 @@
 {
   "name": "dj-thermo",
   "productName": "dj thermo",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Desktop viewer for DJI radiometric thermal images: folders, grids, thresholds, masks and exports.",
   "author": "Vic Garcia",
   "private": true,
