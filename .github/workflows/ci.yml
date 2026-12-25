@@ -1,6 +1,7 @@
-# every push to main and every pull request, on both platforms the app ships for: lint, types,
-# unit tests, then the e2e suite against the built app (the SAM specs included, with the cached
-# model). a newer push to the same branch cancels the run it replaces
+# every push to main and every pull request, on windows: lint, types, unit tests, then the e2e
+# suite against the built app (the SAM specs included, with the cached model). a newer push to the
+# same branch cancels the run it replaces. macOS is tested locally and built only by release.yml:
+# hosted macOS runners are scarce enough that ci jobs kept waiting out the queue unrun
 name: ci
 
 on:
@@ -17,12 +18,7 @@ permissions:
 
 jobs:
   test:
-    strategy:
-      # a failure on one OS shouldn't hide whether the other passes
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     defaults:
       run:
         shell: bash

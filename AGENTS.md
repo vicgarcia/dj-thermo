@@ -48,8 +48,10 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 
 Run after every change: `npm run lint && npm run typecheck && npm test`
 
-`.github/workflows/ci.yml` runs all of that and `npm run e2e` on macOS and Windows for every push
-to main and every pull request.
+`.github/workflows/ci.yml` runs all of that and `npm run e2e` on Windows for every push to main and
+every pull request. macOS runs nothing in CI (hosted macOS runners are too scarce): run the suite,
+`npm run e2e` included, on a Mac before merging anything that touches macOS behavior; `release.yml`
+still builds the dmg there.
 
 ## Architecture
 
