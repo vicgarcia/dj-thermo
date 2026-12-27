@@ -70,7 +70,7 @@ Outlining regions and reading their temperatures: [Masks and probes](masks-and-p
 
 ### Export
 
-**Save PNG** (⌘E, Ctrl+E on Windows) and **Save R-JPEG** save this shot as it looks now: [Exporting](exporting.md).
+**Save PNG** (⌘E, Ctrl+E on Windows) saves this shot as it looks now: [Exporting](exporting.md).
 
 ## Keyboard
 

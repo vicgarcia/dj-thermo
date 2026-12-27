@@ -3,7 +3,7 @@
 Desktop app (Electron; macOS arm64, Windows x64) for DJI radiometric thermal images (Matrice 4T and Mavic 3T R-JPEGs). Open one
 image, a thermal + visual pair, or a whole folder; browse a grid of rendered thumbnails; open a
 shot to set display mode, thresholds, palette, visual underlay, masks (including Segment Anything)
-and probes; export PNG or R-JPEG. It replaces the dji-thermal web viewer (`../dji-thermal`,
+and probes; export PNG. It replaces the dji-thermal web viewer (`../dji-thermal`,
 Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no sidecar process.
 
 ## Layout
@@ -18,7 +18,7 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 | `src/renderer/src/state.tsx` | app state (screens, scan, selection, per-shot settings), in memory |
 | `src/renderer/src/grid/` | home screen and the folder grid |
 | `src/renderer/src/viewer/` | the single-shot viewer |
-| `src/renderer/src/export/` | export composition (underlay + thermal + overlay + legend) and PNG / R-JPEG encoding |
+| `src/renderer/src/export/` | export composition (underlay + thermal + overlay + legend) and PNG encoding |
 | `src/renderer/src/sam/` | the page-side `SamApi` client the viewer uses |
 | `src/renderer/src/workers/` | `decode`, `align`, `sam` workers, typed via `rpc.ts`, shared through `clients.ts` |
 | `tests/fixtures/` | a sample M4T thermal + visual pair, `golden/` outputs from the Python library, and an M3T pair in `m3t/`. All carry a made-up GPS position and zeroed serials: the repo is public |

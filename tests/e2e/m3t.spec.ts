@@ -1,14 +1,12 @@
 // the Mavic 3T pair end to end: its params come from the APP4 block, its visible thermal picture is
 // 640x512 rather than 2x, and its wide camera is 4000x3000. the app reads, aligns and exports it
-// the same way as the M4T pair
+// the same way as the M4T pair, so the overlay PNG is 2x the thermal frame like the M4T's
 
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { readExif } from '../../src/core/exif.ts'
-import { decodeThermal, thermalData } from '../../src/core/rjpeg.ts'
-import { launch, OPEN_TIMEOUT_MS, ROOT, shownShot } from './app.ts'
+import { launch, OPEN_TIMEOUT_MS, pngSize, ROOT, shownShot } from './app.ts'
 
 const THERMAL = join(ROOT, 'tests', 'fixtures', 'm3t', 'DJI_20261022053139_0097_T.JPG')
 const VISUAL = join(ROOT, 'tests', 'fixtures', 'm3t', 'DJI_20261022053139_0097_V.JPG')
@@ -42,21 +40,15 @@ test('opens, aligns and exports an M3T pair', async () => {
   await page.screenshot({ path: join(SHOTS, 'm3t.png') })
 
   const out = mkdtempSync(join(tmpdir(), 'dj-thermo-m3t-'))
-  const target = join(out, 'overlay.JPG')
+  const target = join(out, 'overlay.png')
   await app.evaluate(({ dialog }, path) => {
     dialog.showSaveDialog = (async () => ({ canceled: false, filePath: path })) as never
   }, target)
-  await page.getByRole('button', { name: 'Save R-JPEG' }).click()
-  await expect(page.locator('section[data-section="Export"] [role=status]')).toContainText('overlay.JPG', {
+  await page.getByRole('button', { name: 'Save PNG' }).click()
+  await expect(page.locator('section[data-section="Export"] [role=status]')).toContainText('overlay.png', {
     timeout: 15_000,
   })
   await app.close()
 
-  // the export keeps the temperatures and params, at the M3T's own picture size
-  const original = new Uint8Array(readFileSync(THERMAL))
-  const exported = new Uint8Array(readFileSync(target))
-  expect(Buffer.from(thermalData(exported)).equals(Buffer.from(thermalData(original)))).toBe(true)
-  expect(decodeThermal(exported).params).toEqual(decodeThermal(original).params)
-  const exif = readExif(exported)
-  expect([exif.model, exif.pictureWidth, exif.pictureHeight]).toEqual(['M3T', 640, 512])
+  expect(pngSize(readFileSync(target))).toEqual({ width: 1280, height: 1024 })
 })

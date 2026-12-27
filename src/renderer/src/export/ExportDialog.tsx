@@ -1,11 +1,10 @@
-// batch export sheet: pick a format, choose a folder, watch progress (cancellable), then read a
+// batch export sheet: choose a folder, watch progress (cancellable), then read a
 // summary of what was written, what failed and which shots went out without their underlay
 
 import { useEffect, useRef, useState } from 'react'
 import type { RenderSettings, Shot } from '@shared/types.ts'
-import { type ExportFormat, type ExportOutcome, type ExportProgress, runBatchExport } from './batch.ts'
+import { type ExportOutcome, type ExportProgress, runBatchExport } from './batch.ts'
 import { ExportSummary } from './ExportSummary.tsx'
-import { FormatOption } from './FormatOption.tsx'
 import './export.css'
 
 type Props = {
@@ -21,7 +20,6 @@ type Phase =
   | { kind: 'done'; outcome: ExportOutcome; folder: string }
 
 export function ExportDialog({ shots, scopeLabel, settingsOf, onClose }: Props) {
-  const [format, setFormat] = useState<ExportFormat>('png')
   const [phase, setPhase] = useState<Phase>({ kind: 'setup', error: null })
   const controller = useRef<AbortController | null>(null)
   const running = phase.kind === 'running'
@@ -56,7 +54,6 @@ export function ExportDialog({ shots, scopeLabel, settingsOf, onClose }: Props) 
     const outcome = await runBatchExport({
       shots,
       settingsOf,
-      format,
       folder,
       signal: abort.signal,
       onProgress: (progress) => setPhase({ kind: 'running', progress }),
@@ -72,23 +69,11 @@ export function ExportDialog({ shots, scopeLabel, settingsOf, onClose }: Props) 
 
         {phase.kind === 'setup' && (
           <>
-            <div className="format-options" role="radiogroup" aria-label="Format">
-              <FormatOption
-                value="png"
-                current={format}
-                onPick={setFormat}
-                title="PNG"
-                detail="The picture as shown: underlay, thermal and legend."
-              />
-              <FormatOption
-                value="rjpeg"
-                current={format}
-                onPick={setFormat}
-                title="R-JPEG"
-                detail="The picture plus the original temperature data, readable by DJI tools. 1280×1024."
-              />
-            </div>
-            <p className="hint">Each shot uses its own settings. Files are never overwritten.</p>
+            <p className="export-what">
+              A PNG of each shot as its settings show it: the visual underlay, the thermal colors and
+              the legend.
+            </p>
+            <p className="hint">Masks and probes stay in the viewer. Files are never overwritten.</p>
             {phase.error && <p className="error">{phase.error}</p>}
             <div className="sheet-actions">
               <button onClick={onClose}>Cancel</button>

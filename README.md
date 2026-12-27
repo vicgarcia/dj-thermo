@@ -12,7 +12,7 @@ dj thermo opens the thermal photos (R-JPEGs) a Matrice 4T or Mavic 3T takes, one
 - **Colors temperatures your way.** Absolute, equalized or isotherm color mapping, seven palettes, and a temperature band you can fix in °C, so every roof in a flight uses the same colors.
 - **Lines up the visual photo.** The drone's visual photo is aligned under the thermal image automatically, at the opacity you choose.
 - **Measures regions.** Point readings, and area probes with their max, min and average. Masks limit the histogram and colors to the pixels you care about, and **Auto** outlines an object from one click.
-- **Exports.** PNG pictures as shown, or R-JPEGs that keep the temperature data. Export one shot, or a whole selection with each shot's own settings.
+- **Exports.** PNG pictures as shown, with probes and a legend. Export one shot, or a whole selection with each shot's own settings.
 
 ## Is it for you?
 

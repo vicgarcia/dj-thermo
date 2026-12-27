@@ -7,7 +7,7 @@ import type { RenderMode, RenderSettings, Shot, ThermalFrame } from '@shared/typ
 import { resolveBand, selectionStats } from '@core/render.ts'
 import { useStore, settingsFor } from '../state.tsx'
 import { ExportSection } from './ExportSection.tsx'
-import { exportShot, type ExportKind } from './exportShot.ts'
+import { exportShot } from './exportShot.ts'
 import { ImageSection } from './ImageSection.tsx'
 import { appliedMembership, commitRegion, emptyMaskSet, type MaskSet } from './masks.ts'
 import { MasksSection } from './MasksSection.tsx'
@@ -140,11 +140,11 @@ export function ShotView({ shot, frame, header, active, onShown }: Props) {
   const shownProbes = useMemo<ProbeMarks>(() => visibleProbes(probes), [probes])
 
   const runExport = useCallback(
-    async (kind: ExportKind) => {
+    async () => {
       setExporting(true)
       setExportMessage(null)
       try {
-        const path = await exportShot(kind, {
+        const path = await exportShot({
           shot,
           frame,
           settings: effective,
@@ -168,7 +168,7 @@ export function ShotView({ shot, frame, header, active, onShown }: Props) {
   useEffect(() => {
     if (!active) return
     return window.thermo.onMenu((command) => {
-      if (command === 'export') void runExport('png')
+      if (command === 'export') void runExport()
     })
   }, [runExport, active])
 

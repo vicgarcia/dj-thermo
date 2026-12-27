@@ -48,7 +48,6 @@ The alignment can't be adjusted by hand.
 |---|---|
 | *N exported without the visual underlay*, after a batch | Those shots' visual photos couldn't be aligned; the summary lists why. They were exported without it |
 | A file named `... (2).png` | A batch never overwrites: the name was taken, so the new file got a number |
-| An exported R-JPEG won't open in DJI's apps | dj thermo writes a slimmed-down R-JPEG that keeps the temperatures and drops the rest ([what it keeps](exporting.md#what-an-r-jpeg-keeps)). DJI's apps may refuse it |
 
 ## Still stuck
 

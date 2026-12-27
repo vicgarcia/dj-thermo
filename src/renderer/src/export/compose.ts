@@ -1,12 +1,11 @@
 // export images: composes the visual underlay, the thermal render, an optional overlay (the
-// viewer's masks and probes) and the legend into one canvas, and encodes it as PNG or R-JPEG.
+// viewer's masks and probes) and the legend into one canvas, and encodes it as PNG.
 // used by the viewer (one shot) and the grid (batch export).
 //
 // owner: workstream F. the viewer (G) relies on the exported signatures, and may use paintLegend
 // for its on-screen legend.
 
 import type { RenderSettings, ThermalFrame } from '@shared/types.ts'
-import { derivedRjpeg } from '@core/rjpeg.ts'
 import {
   colorbar,
   renderThermal,
@@ -42,15 +41,14 @@ const LEGEND_BAR_STEPS = 256
 // legend geometry at scale 1, as in the old viewer
 const LEGEND = { pad: 6, barWidth: 160, barHeight: 8, fontSize: 10, margin: 10, gap: 4, radius: 4 }
 const LEGEND_FONT = MONO_FONT
-const JPEG_QUALITY = 0.95
 
-// output size: `size` when given (the R-JPEG picture is always 2x the thermal frame); otherwise 2x
-// with an underlay drawn, else the native thermal size
-export function composeExport(input: ComposeInput, size?: { width: number; height: number }): OffscreenCanvas {
+// output size: 2x the thermal frame with an underlay drawn (the underlay's own size), else the
+// native thermal size
+export function composeExport(input: ComposeInput): OffscreenCanvas {
   const { frame, settings, selection, underlay } = input
   const withUnderlay = settings.underlay && underlay !== null
-  const width = size?.width ?? (withUnderlay ? frame.width * 2 : frame.width)
-  const height = size?.height ?? (withUnderlay ? frame.height * 2 : frame.height)
+  const width = withUnderlay ? frame.width * 2 : frame.width
+  const height = withUnderlay ? frame.height * 2 : frame.height
   const stats = input.stats ?? selectionStats(frame, selection)
 
   const thermal = new OffscreenCanvas(frame.width, frame.height)
@@ -129,26 +127,4 @@ export function paintLegend(
 
 export async function encodePng(canvas: OffscreenCanvas): Promise<Uint8Array> {
   return new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer())
-}
-
-// thrown by encodeRjpeg when core can't build the R-JPEG (e.g. not implemented yet), so callers can
-// tell an encoder failure, which hits every shot alike, from a problem with one file
-export class RjpegEncodeError extends Error {
-  constructor(cause: unknown) {
-    super(`R-JPEG encoding failed: ${cause instanceof Error ? cause.message : String(cause)}`)
-    this.name = 'RjpegEncodeError'
-  }
-}
-
-// the composed picture as the visible image of a new R-JPEG carrying the original's thermal data.
-// compose at 2x the thermal frame (the camera's picture size) before calling this
-export async function encodeRjpeg(canvas: OffscreenCanvas, original: Uint8Array): Promise<Uint8Array> {
-  const picture = new Uint8Array(
-    await (await canvas.convertToBlob({ type: 'image/jpeg', quality: JPEG_QUALITY })).arrayBuffer(),
-  )
-  try {
-    return derivedRjpeg(original, picture)
-  } catch (error) {
-    throw new RjpegEncodeError(error)
-  }
 }

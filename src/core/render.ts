@@ -301,15 +301,14 @@ function fmt(value: number | null | undefined, digits = 2): string {
 }
 
 // the export file name, as the old viewer built it:
-// <stem>[_equalized|_iso<step>][_overlay]_<palette>_<lo>-<hi>.<ext>
+// <stem>[_equalized|_iso<step>][_overlay]_<palette>_<lo>-<hi>.png
 export function exportName(
   sourceName: string,
   settings: RenderSettings,
   band: { lo: number; hi: number },
   overlay: boolean,
-  ext: 'png' | 'JPG',
 ): string {
   const mode = settings.mode === 'eq' ? '_equalized' : settings.mode === 'iso' ? `_iso${settings.stepC}` : ''
   const stem = sourceName.replace(/\.jpe?g$/i, '')
-  return `${stem}${mode}${overlay ? '_overlay' : ''}_${settings.palette}_${fmt(band.lo, 1)}-${fmt(band.hi, 1)}.${ext}`
+  return `${stem}${mode}${overlay ? '_overlay' : ''}_${settings.palette}_${fmt(band.lo, 1)}-${fmt(band.hi, 1)}.png`
 }
