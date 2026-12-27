@@ -25,7 +25,6 @@ const STUFFED_ZERO = 0x00
 // a segment's length field counts itself, so the payload starts after marker (2) + length (2)
 const MARKER_BYTES = 2
 const LENGTH_BYTES = 2
-export const MAX_SEGMENT_LENGTH = 0xffff
 
 export type Segment = {
   marker: number // the byte after 0xff
@@ -122,21 +121,6 @@ function skipScan(bytes: Uint8Array, from: number): number {
     at++
   }
   return bytes.length
-}
-
-// one APPn segment with the given payload, length field included
-export function segment(marker: number, payload: Uint8Array): Uint8Array {
-  const length = payload.length + LENGTH_BYTES
-  if (length > MAX_SEGMENT_LENGTH) {
-    throw new Error(`segment payload of ${payload.length} bytes does not fit in one JPEG segment`)
-  }
-  const out = new Uint8Array(MARKER_BYTES + length)
-  out[0] = MARKER_PREFIX
-  out[1] = marker
-  out[2] = length >> 8
-  out[3] = length & 0xff
-  out.set(payload, MARKER_BYTES + LENGTH_BYTES)
-  return out
 }
 
 export function concat(parts: Uint8Array[]): Uint8Array {

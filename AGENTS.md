@@ -12,7 +12,7 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 |---|---|
 | `src/shared/types.ts` | contracts every part builds against: frames, shots, render settings, SAM |
 | `src/shared/ipc.ts` | `ThermoApi` (exposed as `window.thermo`) and the ipc channel names |
-| `src/core/` | pure TS, no DOM or Electron: `rjpeg` (temps, params, derived R-JPEG), `exif`, `pairing` (DJI names → shots), `paths` (path strings on either separator, for code without `node:path`), `align` (visual fit), `render` (temps → RGBA), `palettes.json` |
+| `src/core/` | pure TS, no DOM or Electron: `rjpeg` (temps, params; read only), `exif`, `pairing` (DJI names → shots), `paths` (path strings on either separator, for code without `node:path`), `align` (visual fit), `render` (temps → RGBA), `palettes.json` |
 | `src/main/` | main process: `index` (lifecycle, open-file queue, single instance), `argv` (paths from a command line), `window`, `pageUrl` (is a frame the app's own page), `ipc` (handlers), `scan`, `exports`, `access` (session allowlists), `validate`, `menu` |
 | `src/preload/` | the `window.thermo` bridge; one ipc call per method |
 | `src/renderer/src/state.tsx` | app state (screens, scan, selection, per-shot settings), in memory |
@@ -113,7 +113,7 @@ still builds the dmg there.
   only text, so `readParams` falls back to the APP4 block (`....iirp` magic, float32 at bytes
   36–48, humidity as a fraction), which both cameras write.
 - The thermal R-JPEG's visible picture is 1280x1024 on the M4T (2x the data) and 640x512 on the
-  M3T; derived R-JPEGs keep the original's size. Wide frames are 8064x6048 (M4T) and 4000x3000 (M3T).
+  M3T. Wide frames are 8064x6048 (M4T) and 4000x3000 (M3T).
 - New sample images must be scrubbed before committing: GPS (EXIF and XMP), XMP LRF target, and the
   serials in EXIF, XMP and the APP7 DJI-DBG block.
 - The sandboxed preload must be one CommonJS file (`out/preload/index.cjs`); the main process is ESM,

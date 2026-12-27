@@ -21,7 +21,7 @@ The page is sandboxed and can't touch the file system. It asks the main process 
 
 | Folder | What's in it |
 |---|---|
-| `src/core/` | Pure TypeScript with no DOM or Electron, so it runs in workers, the main process and unit tests alike: R-JPEG reading and writing, EXIF, DJI name pairing, alignment, rendering temperatures to colors, and path strings |
+| `src/core/` | Pure TypeScript with no DOM or Electron, so it runs in workers, the main process and unit tests alike: R-JPEG reading, EXIF, DJI name pairing, alignment, rendering temperatures to colors, and path strings |
 | `src/main/` | The main process: app lifecycle and the open-file queue, the window, the menu, ipc handlers, folder scans, export writes, and the allowlists that limit what the page may read and write |
 | `src/preload/` | The `window.thermo` bridge |
 | `src/renderer/src/` | The page: app state, the home screen and grid, the viewer, export composition, the SAM client and the workers |

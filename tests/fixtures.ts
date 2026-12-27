@@ -44,11 +44,6 @@ export type GoldenMeta = {
   }
   nominal_scale: number
   fit: { scale: number; dx: number; dy: number; score: number; scale_ratio: number }
-  derived: {
-    size: [number, number]
-    thermal_segments_sha256: Record<'APP3' | 'APP4' | 'APP5', string>
-    segment_markers: string[]
-  }
 }
 
 export function goldenMeta(): GoldenMeta {
