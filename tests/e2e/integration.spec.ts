@@ -1,30 +1,18 @@
 // the whole path on the real sample pair: open the thermal frame on its own (thermal only), load
-// its visual from the Image panel, the viewer aligns the visual into an underlay, and an R-JPEG
-// export of the overlay keeps the original temperatures byte for byte (checked with core rjpeg,
-// and with exiftool when installed)
+// its visual from the Image panel, the viewer aligns the visual into an underlay, and a PNG export
+// of the overlay comes out at the underlay's size, named for its settings
 
-import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { thermalData } from '../../src/core/rjpeg.ts'
-import { launch, OPEN_TIMEOUT_MS, ROOT, shownShot } from './app.ts'
+import { launch, OPEN_TIMEOUT_MS, pngSize, ROOT, shownShot } from './app.ts'
 
 const THERMAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110418_0005_T_wp06.JPG')
 const VISUAL = join(ROOT, 'tests', 'fixtures', 'DJI_20260920110419_0005_V_wp06.JPG')
 const SHOTS = join(ROOT, 'test-results')
 
-function hasExiftool(): boolean {
-  try {
-    execFileSync('exiftool', ['-ver'])
-    return true
-  } catch {
-    return false
-  }
-}
-
-test('loads the visual, aligns and exports an overlay R-JPEG that keeps the temperatures', async () => {
+test('loads the visual, aligns and exports the overlay as a PNG', async () => {
   const app = await launch([THERMAL])
   const page = await app.firstWindow()
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -62,22 +50,21 @@ test('loads the visual, aligns and exports an overlay R-JPEG that keeps the temp
   await page.screenshot({ path: join(SHOTS, 'integration-underlay.png') })
 
   const out = mkdtempSync(join(tmpdir(), 'dj-thermo-integration-'))
-  const target = join(out, 'overlay.JPG')
+  const target = join(out, 'overlay.png')
+  // the stub saves to the temp folder and keeps the name the app suggested
   await app.evaluate(({ dialog }, path) => {
-    dialog.showSaveDialog = (async () => ({ canceled: false, filePath: path })) as never
+    const names: string[] = []
+    Object.assign(globalThis, { suggestedNames: names })
+    dialog.showSaveDialog = (async (...args: unknown[]) => {
+      names.push((args.at(-1) as { defaultPath: string }).defaultPath)
+      return { canceled: false, filePath: path }
+    }) as never
   }, target)
-  await page.getByRole('button', { name: 'Save R-JPEG' }).click()
-  await expect(page.locator('section[data-section="Export"] [role=status]')).toContainText('overlay.JPG')
+  await page.getByRole('button', { name: 'Save PNG' }).click()
+  await expect(page.locator('section[data-section="Export"] [role=status]')).toContainText('overlay.png')
+  const suggested = await app.evaluate(() => (globalThis as unknown as { suggestedNames: string[] }).suggestedNames)
   await app.close()
 
-  const original = new Uint8Array(readFileSync(THERMAL))
-  const exported = new Uint8Array(readFileSync(target))
-  expect(Buffer.from(thermalData(exported)).equals(Buffer.from(thermalData(original)))).toBe(true)
-
-  if (hasExiftool()) {
-    const fromExiftool = execFileSync('exiftool', ['-b', '-ThermalData', target])
-    expect(fromExiftool.equals(Buffer.from(thermalData(original)))).toBe(true)
-    const size = execFileSync('exiftool', ['-s3', '-ImageSize', target]).toString().trim()
-    expect(size).toBe('1280x1024')
-  }
+  expect(suggested[0]).toMatch(/DJI_20260920110418_0005_T_wp06_overlay_inferno_[\d.-]+\.png$/)
+  expect(pngSize(readFileSync(target))).toEqual({ width: 1280, height: 1024 })
 })

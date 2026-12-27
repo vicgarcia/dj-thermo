@@ -205,7 +205,7 @@ test('auto segments a clicked object into the selected mask and area probe, or s
   await page.keyboard.press('Escape')
 })
 
-test('saves a PNG and an R-JPEG of the view', async () => {
+test('saves a PNG of the view, the only export format', async () => {
   const out = mkdtempSync(join(tmpdir(), 'dj-thermo-viewer-export-'))
   // the save dialog answers with a path in the temp folder
   const stub = (path: string) =>
@@ -220,13 +220,7 @@ test('saves a PNG and an R-JPEG of the view', async () => {
   })
   const png = readFileSync(join(out, 'view.png'))
   expect(png.subarray(1, 4).toString()).toBe('PNG')
-  await stub(join(out, 'view.JPG'))
-  await page.getByRole('button', { name: 'Save R-JPEG' }).click()
-  await expect(page.locator('section[data-section="Export"] [role=status]')).toContainText('view.JPG', {
-    timeout: 15_000,
-  })
-  const jpeg = readFileSync(join(out, 'view.JPG'))
-  expect([jpeg[0], jpeg[1]]).toEqual([0xff, 0xd8])
+  await expect(page.locator('section[data-section="Export"] button')).toHaveText(['Save PNG'])
 })
 
 test('a thermal image alone hides the underlay tools', async () => {

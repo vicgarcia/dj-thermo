@@ -62,3 +62,9 @@ export const OPEN_TIMEOUT_MS = 60_000
 // a css attribute-selector string for `value`: JSON's escaping of '\' and '"' is valid css, so
 // windows paths work in selectors like [data-id$=...]
 export const cssString = (value: string) => JSON.stringify(value)
+
+// a PNG's size from its IHDR chunk: width and height are big-endian at bytes 16 and 20
+export function pngSize(png: Uint8Array): { width: number; height: number } {
+  const view = new DataView(png.buffer, png.byteOffset, png.byteLength)
+  return { width: view.getUint32(16), height: view.getUint32(20) }
+}

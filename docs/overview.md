@@ -29,7 +29,7 @@ A single photo or pair opens straight in the viewer. A folder with more than one
 
 Everything. dj thermo makes no network connections: no account, no uploads, no analytics and no update checks. Segment Anything, the model behind **Auto**, ships inside the app and runs on your computer.
 
-The app writes nothing to disk except the exports you save. It remembers only the thumbnail size and which side panels you've collapsed.
+The app writes nothing to disk except the PNGs you export, and never changes your photos. It remembers only the thumbnail size and which side panels you've collapsed.
 
 ## Limits
 

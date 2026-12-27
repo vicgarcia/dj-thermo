@@ -35,7 +35,7 @@ The page is sandboxed and can't touch the file system. It asks the main process 
 4. **Show.** The viewer keeps a loading screen up through both steps, mounts the editor hidden, and reveals it once its canvases have drawn, so nothing appears piece by piece. Decoding and alignment time out after a minute, and a worker that crashes fails its pending calls, so the loading screen always clears.
 5. **Render.** `core/render` maps temperatures to colors for the current mode, band and palette, and the stage layers the underlay, the thermal image, masks, probes and the legend.
 
-Exports reuse the same composition in an offscreen canvas. An R-JPEG export encodes that picture as a JPEG and adds the original's temperature segments byte for byte (`core/rjpeg` `derivedRjpeg`).
+Exports reuse the same composition in an offscreen canvas and encode it as a PNG. The app never writes temperature data: the original thermal photos are only read.
 
 ## Segment Anything
 

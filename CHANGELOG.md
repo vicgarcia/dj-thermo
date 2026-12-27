@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Exports are PNG only.** R-JPEG export is gone, from the viewer and from batch export. Export a PNG for the picture, and keep the original thermal photos for the temperatures. This also ends batch R-JPEG exports failing for Mavic 3T shots.
+
 ## 1.1.0 (2026-12-24)
 
 dj thermo now runs on Windows.

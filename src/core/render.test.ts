@@ -293,20 +293,20 @@ describe('colorbar', () => {
 describe('exportName', () => {
   const name = 'DJI_20260920110418_0005_T_wp06.JPG'
   const band = { lo: 12.345, hi: 40.05 }
-  const cases: [Partial<RenderSettings>, boolean, 'png' | 'JPG', string][] = [
-    [{}, false, 'png', 'DJI_20260920110418_0005_T_wp06_inferno_12.3-40.0.png'],
-    [{ mode: 'eq', palette: 'viridis' }, true, 'png', 'DJI_20260920110418_0005_T_wp06_equalized_overlay_viridis_12.3-40.0.png'],
-    [{ mode: 'iso', stepC: 2.5, palette: 'turbo' }, false, 'JPG', 'DJI_20260920110418_0005_T_wp06_iso2.5_turbo_12.3-40.0.JPG'],
-    [{ mode: 'iso', stepC: 1, palette: 'Spectral_r' }, true, 'JPG', 'DJI_20260920110418_0005_T_wp06_iso1_overlay_Spectral_r_12.3-40.0.JPG'],
+  const cases: [Partial<RenderSettings>, boolean, string][] = [
+    [{}, false, 'DJI_20260920110418_0005_T_wp06_inferno_12.3-40.0.png'],
+    [{ mode: 'eq', palette: 'viridis' }, true, 'DJI_20260920110418_0005_T_wp06_equalized_overlay_viridis_12.3-40.0.png'],
+    [{ mode: 'iso', stepC: 2.5, palette: 'turbo' }, false, 'DJI_20260920110418_0005_T_wp06_iso2.5_turbo_12.3-40.0.png'],
+    [{ mode: 'iso', stepC: 1, palette: 'Spectral_r' }, true, 'DJI_20260920110418_0005_T_wp06_iso1_overlay_Spectral_r_12.3-40.0.png'],
   ]
-  for (const [overrides, overlay, ext, want] of cases) {
+  for (const [overrides, overlay, want] of cases) {
     it(want, () => {
-      expect(exportName(name, { ...DEFAULT_RENDER_SETTINGS, ...overrides }, band, overlay, ext)).toBe(want)
+      expect(exportName(name, { ...DEFAULT_RENDER_SETTINGS, ...overrides }, band, overlay)).toBe(want)
     })
   }
 
   it('strips .jpeg in any case and formats negatives like toFixed', () => {
-    expect(exportName('a.JPEG', DEFAULT_RENDER_SETTINGS, { lo: -0.04, hi: 0.25 }, false, 'png')).toBe(
+    expect(exportName('a.JPEG', DEFAULT_RENDER_SETTINGS, { lo: -0.04, hi: 0.25 }, false)).toBe(
       'a_inferno_-0.0-0.3.png',
     )
   })

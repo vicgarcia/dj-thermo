@@ -7,9 +7,7 @@ import { nominalScale } from '@core/align.ts'
 import { readExif } from '@core/exif.ts'
 import { exportName, resolveBand, selectionStats } from '@core/render.ts'
 import { alignWorker, decodeWorker } from '../workers/clients.ts'
-import { composeExport, encodePng, encodeRjpeg, RjpegEncodeError } from './compose.ts'
-
-export type ExportFormat = 'png' | 'rjpeg'
+import { composeExport, encodePng } from './compose.ts'
 
 export type ExportFailure = { name: string; error: string }
 
@@ -23,11 +21,7 @@ export type ExportProgress = {
   noUnderlay: ExportFailure[]
 }
 
-export type ExportOutcome = ExportProgress & {
-  cancelled: boolean
-  // set when the batch stopped early because every shot would fail the same way
-  aborted: string | null
-}
+export type ExportOutcome = ExportProgress & { cancelled: boolean }
 
 // the aligned visual footprint at 2x the thermal frame, or the reason there is none
 async function underlayFor(
@@ -59,28 +53,18 @@ async function underlayFor(
 async function exportShot(
   shot: Shot,
   settings: RenderSettings,
-  format: ExportFormat,
   folder: string,
 ): Promise<{ path: string; noUnderlay: string | null }> {
   const bytes = await window.thermo.readFile(shot.thermal.path)
-  // decode gets a copy (no transfer): the original bytes go into the R-JPEG
+  // decode gets a copy (no transfer): the alignment reads the focal length from the same bytes
   const frame = await decodeWorker.decode(bytes)
   const { underlay, reason } = settings.underlay
     ? await underlayFor(shot, frame, bytes)
     : { underlay: null, reason: null }
   try {
     const stats = selectionStats(frame, null)
-    // derivedRjpeg needs the camera's picture size, 2x the thermal frame
-    const size = format === 'rjpeg' ? { width: frame.width * 2, height: frame.height * 2 } : undefined
-    const canvas = composeExport({ frame, settings, selection: null, stats, underlay }, size)
-    const encoded = format === 'png' ? await encodePng(canvas) : await encodeRjpeg(canvas, bytes)
-    const name = exportName(
-      shot.thermal.name,
-      settings,
-      resolveBand(settings, stats),
-      underlay !== null,
-      format === 'png' ? 'png' : 'JPG',
-    )
+    const encoded = await encodePng(composeExport({ frame, settings, selection: null, stats, underlay }))
+    const name = exportName(shot.thermal.name, settings, resolveBand(settings, stats), underlay !== null)
     return { path: await window.thermo.writeExport(folder, name, encoded), noUnderlay: reason }
   } finally {
     underlay?.close()
@@ -90,12 +74,11 @@ async function exportShot(
 export async function runBatchExport(options: {
   shots: Shot[]
   settingsOf: (id: string) => RenderSettings
-  format: ExportFormat
   folder: string
   signal: AbortSignal
   onProgress: (progress: ExportProgress) => void
 }): Promise<ExportOutcome> {
-  const { shots, format, folder, signal } = options
+  const { shots, folder, signal } = options
   const progress: ExportProgress = {
     done: 0,
     total: shots.length,
@@ -104,27 +87,23 @@ export async function runBatchExport(options: {
     failures: [],
     noUnderlay: [],
   }
-  let aborted: string | null = null
   for (const shot of shots) {
     if (signal.aborted) break
     progress.current = shot.thermal.name
     options.onProgress({ ...progress })
     try {
-      const result = await exportShot(shot, options.settingsOf(shot.id), format, folder)
+      const result = await exportShot(shot, options.settingsOf(shot.id), folder)
       progress.written.push(result.path)
       if (result.noUnderlay) progress.noUnderlay.push({ name: shot.thermal.name, error: result.noUnderlay })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       progress.failures.push({ name: shot.thermal.name, error: message })
-      // an encoder that fails before anything was written will fail every shot: stop early
-      if (error instanceof RjpegEncodeError && !progress.written.length) aborted = message
     }
     progress.done++
-    if (aborted) break
   }
   progress.current = null
   options.onProgress({ ...progress })
-  return { ...progress, cancelled: signal.aborted, aborted }
+  return { ...progress, cancelled: signal.aborted }
 }
 
 // failures grouped by message, most common first, for a short summary

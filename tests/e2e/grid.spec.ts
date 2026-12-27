@@ -137,13 +137,14 @@ test('opens the export sheet', async () => {
   await page.getByRole('button', { name: /^Export/ }).click()
   const sheet = page.getByRole('dialog', { name: 'Export' })
   await expect(sheet).toBeVisible()
-  await sheet.getByRole('radio', { name: /R-JPEG/ }).click()
+  // png is the only format, so there is nothing to pick
+  await expect(sheet.getByRole('radio')).toHaveCount(0)
   await page.screenshot({ path: join(RESULTS, 'grid-export.png') })
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
 })
 
-test('batch exports png and r-jpeg into the chosen folder', async () => {
+test('batch exports pngs into the chosen folder, never overwriting', async () => {
   const out = join(dir, 'out')
   await rm(out, { recursive: true, force: true })
   await mkdir(out)
@@ -165,17 +166,17 @@ test('batch exports png and r-jpeg into the chosen folder', async () => {
   await page.screenshot({ path: join(RESULTS, 'grid-export-done.png') })
   await sheet.getByRole('button', { name: 'Done' }).click()
 
+  // the same export again lands beside the first, as " (2)" copies
   await page.getByRole('button', { name: /^Export/ }).click()
-  await sheet.getByRole('radio', { name: /R-JPEG/ }).click()
   await sheet.getByRole('button', { name: /Choose Folder/ }).click()
-  await expect(sheet.locator('.summary')).toHaveText(/exported|stopped/i, { timeout: OPEN_TIMEOUT_MS })
-  await page.screenshot({ path: join(RESULTS, 'grid-export-rjpeg.png') })
+  await expect(sheet.locator('.summary')).toHaveText('2 exported', { timeout: OPEN_TIMEOUT_MS })
   await sheet.getByRole('button', { name: 'Done' }).click()
   const files = await readdir(out)
   // keep one for a look at the legend
   await cp(join(out, files.find((name) => name.endsWith('.png'))!), join(RESULTS, 'export-sample.png'))
-  expect(files.filter((name) => name.endsWith('.png'))).toHaveLength(2)
-  expect(files.filter((name) => name.endsWith('.JPG'))).toHaveLength(2)
+  expect(files).toHaveLength(4)
+  expect(files.every((name) => name.endsWith('.png'))).toBe(true)
+  expect(files.filter((name) => name.endsWith(' (2).png'))).toHaveLength(2)
 })
 
 test('double-click opens the viewer', async () => {
