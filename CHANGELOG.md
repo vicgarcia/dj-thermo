@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-27)
 
 - **A command line.** `dj-thermo render` turns thermal photos, pairs and folders into PNGs with the app's modes, palettes, bands and visual underlay, and `dj-thermo info` reports their temperatures. Both print JSON for scripts. Installing the app installs the command.
 - **macOS installs from a pkg instead of a dmg**, so the command can be set up with the app. It installs over a copy dragged from an earlier dmg.
