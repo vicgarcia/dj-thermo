@@ -5,7 +5,7 @@
 // thermal data, independent of masks and thresholds. the model is pure; paintProbes draws on any 2d
 // context, on screen (k = device pixel ratio) and onto exports (k = output width / 640).
 
-import { MONO_FONT } from '../fonts.ts'
+import { MONO_FONT } from '@pipeline/fonts.ts'
 import { fmt } from './format.ts'
 import { addMask, commitRegion, emptyMaskSet, type Mask, type MaskSet, outline } from './masks.ts'
 

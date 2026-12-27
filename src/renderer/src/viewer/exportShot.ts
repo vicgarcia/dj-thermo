@@ -1,9 +1,10 @@
 // save the current view as a PNG, as the old viewer's Save button did: the underlay when shown,
-// the thermal render, probes when shown (export/compose adds the legend)
+// the thermal render, probes when shown (pipeline/compose adds the legend)
 
 import type { RenderSettings, Shot, ThermalFrame } from '@shared/types.ts'
 import { exportName, type Selection, type SelectionStats } from '@core/render.ts'
-import { composeExport, encodePng } from '../export/compose.ts'
+import { composeExport } from '@pipeline/compose.ts'
+import { webRaster } from '../raster.ts'
 import { paintProbes, type ProbeMarks } from './probes.ts'
 
 export type ExportInput = {
@@ -29,6 +30,6 @@ export async function exportShot(input: ExportInput): Promise<string | null> {
     paintOverlay: (context: OffscreenCanvasRenderingContext2D, width: number, height: number, scale: number) =>
       probes && paintProbes(context, frame, probes, width, height, scale),
   }
-  const bytes = await encodePng(composeExport(compose))
+  const bytes = await webRaster.encodePng(composeExport(webRaster, compose))
   return window.thermo.saveImage(exportName(shot.thermal.name, settings, band, underlay !== null), bytes)
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import type { RenderMode, RenderSettings } from '@shared/types.ts'
+import { MIN_STEP_C } from '@core/render.ts'
 import { Section } from './Section.tsx'
 
 const MODE_LABELS: Record<RenderMode, string> = { abs: 'Absolute', eq: 'Equalized', iso: 'Isotherms' }
@@ -15,8 +16,6 @@ const MODE_INFO: Record<RenderMode, string> = {
     'Splits the band into fixed temperature steps, so areas at the same temperature share one ' +
     'color and boundaries read like contour lines.',
 }
-
-const MIN_STEP_C = 0.05
 
 type Props = {
   settings: RenderSettings

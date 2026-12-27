@@ -3,8 +3,7 @@
 // reopening the app starts clean (exports are the only output).
 
 import type { FitResult, PaletteName, RenderMode, Shot, ThermalFrame } from '@shared/types.ts'
-import { readExif } from '@core/exif.ts'
-import { nominalScale } from '@core/align.ts'
+import { UNDERLAY_SCALE, visualScale } from '@pipeline/underlay.ts'
 import { alignWorker, decodeWorker } from '../workers/clients.ts'
 import { withTimeout } from '../workers/rpc.ts'
 import type { MaskSet } from './masks.ts'
@@ -76,9 +75,6 @@ export function loadFrame(shot: Shot): Promise<ThermalFrame> {
 
 export type Underlay = { fit: FitResult; bitmap: ImageBitmap }
 
-// footprint of the visual frame at the camera's own picture size: 2x the thermal frame
-export const UNDERLAY_SCALE = 2
-
 const underlays = new Map<string, Promise<Underlay>>()
 
 export type UnderlayResult = { status: 'ready'; underlay: Underlay } | { status: 'failed'; error: string }
@@ -108,16 +104,14 @@ export function loadUnderlay(shot: Shot, frame: ThermalFrame): Promise<Underlay>
       window.thermo.readFile(shot.thermal.path),
       window.thermo.readFile(visual.path),
     ])
-    const thermalFocal = readExif(thermalBytes).focalLength35mm
-    const visualFocal = readExif(visualBytes).focalLength35mm
-    if (!thermalFocal || !visualFocal) throw new Error('no 35 mm focal length in the exif')
+    const scale = visualScale(thermalBytes, visualBytes)
     // the temps are structured-cloned, not transferred: the viewer keeps using them
     const aligned = alignWorker.align(
       frame.temps,
       frame.width,
       frame.height,
       visualBytes,
-      nominalScale(thermalFocal, visualFocal),
+      scale,
       frame.width * UNDERLAY_SCALE,
       frame.height * UNDERLAY_SCALE,
     )

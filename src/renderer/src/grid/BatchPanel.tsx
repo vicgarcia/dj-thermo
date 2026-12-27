@@ -5,13 +5,12 @@
 
 import { useEffect, useState } from 'react'
 import type { Band, OutsideStyle, PaletteName, RenderMode, RenderSettings } from '@shared/types.ts'
-import { OUTSIDE_LABELS, PALETTE_LABELS, PALETTES } from '@core/render.ts'
+import { MIN_STEP_C, OUTSIDE_LABELS, PALETTE_LABELS, PALETTES } from '@core/render.ts'
 import { shortcut } from '../platform.ts'
 
 const MODE_LABELS: Record<RenderMode, string> = { abs: 'Absolute', eq: 'Equalized', iso: 'Isotherms' }
 // a fixed band starts here until the user types one (typical roof and facade temperatures)
 const DEFAULT_FIXED_BAND = { lo: 10, hi: 40 }
-const MIN_STEP_C = 0.05
 // stops sampled from a palette for its css preview
 const SWATCH_STOPS = 9
 

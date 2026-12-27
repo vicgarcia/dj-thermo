@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { THERMAL_PATH } from '../../tests/fixtures.ts'
 import { numbered, sanitizeName, writeUnique } from './exports.ts'
 import { commonRoot, findPartner, scanPaths, toEntry } from './scan.ts'
-import { absolutePath, pathList } from './validate.ts'
+import { absolutePath, pathList } from '../main/validate.ts'
 
 const T = 'DJI_20260920110418_0005_T_wp06.JPG'
 const V = 'DJI_20260920110419_0005_V_wp06.JPG'

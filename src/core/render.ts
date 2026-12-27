@@ -29,6 +29,9 @@ export const OUTSIDE_LABELS: Record<OutsideStyle, string> = {
   clear: 'Transparent',
 }
 
+// the smallest isotherm step the app and the cli accept
+export const MIN_STEP_C = 0.05
+
 // the old viewer's histogram resolution
 export const HIST_BINS = 256
 // fine bins of the in-band cdf used by 'eq' mode

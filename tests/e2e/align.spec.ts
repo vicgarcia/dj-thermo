@@ -11,7 +11,7 @@ import { expect, test } from '@playwright/test'
 import type { ThermoApi } from '../../src/shared/ipc.ts'
 import { FIT_SCALE_RANGE, FIT_SCALE_STEPS } from '../../src/core/align.ts'
 import type { FitResult } from '../../src/shared/types.ts'
-import type { AlignTimings } from '../../src/renderer/src/workers/align.worker.ts'
+import type { AlignTimings } from '../../src/pipeline/underlay.ts'
 import { goldenMeta, GOLDEN, VISUAL_PATH } from '../fixtures.ts'
 import { launch, ROOT } from './app.ts'
 

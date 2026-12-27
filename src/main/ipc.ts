@@ -15,8 +15,8 @@ import {
 import { IPC } from '@shared/ipc.ts'
 import type { ScanResult } from '@shared/types.ts'
 import { allowExportFolder, allowRead, allowScan, canExportTo, canRead, canReveal, noteWritten } from './access.ts'
-import { sanitizeName, writeUnique } from './exports.ts'
-import { findPartner, type ScanOutcome, scanPaths, toEntry } from './scan.ts'
+import { sanitizeName, writeUnique } from '@files/exports.ts'
+import { findPartner, type ScanOutcome, scanPaths, toEntry } from '@files/scan.ts'
 import { absolutePath, bytes, MAX_NAME, pathList, text } from './validate.ts'
 import { isAppUrl } from './window.ts'
 

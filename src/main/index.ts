@@ -14,7 +14,7 @@ import { IPC, type MenuCommand } from '@shared/ipc.ts'
 import { argvPaths, type SecondLaunch, secondLaunchPaths } from './argv.ts'
 import { deliver, registerIpc } from './ipc.ts'
 import { buildMenu } from './menu.ts'
-import { scanPaths } from './scan.ts'
+import { scanPaths } from '@files/scan.ts'
 import { createWindow, isAppUrl } from './window.ts'
 
 // windows groups taskbar buttons and the jump list's recent files by this id; it has to match the

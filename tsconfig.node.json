@@ -4,6 +4,6 @@
     "lib": ["ES2023", "DOM"],
     "types": ["node"]
   },
-  "include": ["electron.vite.config.ts", "vitest.config.ts", "playwright.config.ts", "src/main", "src/preload", "src/shared", "src/core", "tests", "scripts/*.ts"],
+  "include": ["electron.vite.config.ts", "vitest.config.ts", "playwright.config.ts", "src/main", "src/preload", "src/shared", "src/core", "src/pipeline", "src/files", "tests", "scripts/*.ts"],
   "exclude": []
 }

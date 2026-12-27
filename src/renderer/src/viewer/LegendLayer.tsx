@@ -3,7 +3,8 @@
 import { useRef } from 'react'
 import type { RenderSettings } from '@shared/types.ts'
 import type { SelectionStats } from '@core/render.ts'
-import { paintLegend } from '../export/compose.ts'
+import { paintLegend } from '@pipeline/compose.ts'
+import { webRaster } from '../raster.ts'
 import { useFrameEffect } from './useFrameEffect.ts'
 
 type Props = {
@@ -25,7 +26,7 @@ export function LegendLayer({ settings, stats, width, height }: Props) {
     const context = element.getContext('2d')!
     context.clearRect(0, 0, element.width, element.height)
     if (!settings.legend || !width) return
-    paintLegend(context, element.width, element.height, dpr, settings, stats)
+    paintLegend(webRaster, context, element.width, element.height, dpr, settings, stats)
   }, [settings, stats, width, height])
 
   return <canvas ref={canvas} className="layer legend" />

@@ -5,6 +5,8 @@ import { defineConfig } from 'electron-vite'
 const alias = {
   '@shared': resolve(import.meta.dirname, 'src/shared'),
   '@core': resolve(import.meta.dirname, 'src/core'),
+  '@pipeline': resolve(import.meta.dirname, 'src/pipeline'),
+  '@files': resolve(import.meta.dirname, 'src/files'),
 }
 
 export default defineConfig({

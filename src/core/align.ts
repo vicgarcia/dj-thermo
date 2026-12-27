@@ -1,7 +1,7 @@
 // lines the visual frame up with the thermal frame. ports nominal_scale / visual_crop / _edges /
 // fit_visual from the old dji-thermal thermal.py: start from the focal-length ratio, then search
 // scale (±10%, 21 steps) and shift (±40 thermal px, via FFT cross-correlation of edge maps).
-// pure: works on pixel arrays; decoding the visual JPEG happens in align.worker.
+// pure: works on pixel arrays; decoding the visual JPEG happens in pipeline/underlay.
 //
 // the visual can be passed at any resolution: scale is a fraction of its width and dx/dy are in
 // thermal pixels, so neither depends on it. a full 8064x6048 frame is needless work: downscale it
