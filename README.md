@@ -1,46 +1,33 @@
-# dj-thermo
+# dj thermo
 
-Desktop viewer for DJI radiometric thermal images (Matrice 4T and Mavic 3T R-JPEGs): open an image, a thermal +
-visual pair, or a whole folder, adjust how temperatures render, mask and probe regions, and export
-PNG or R-JPEG. Everything runs locally in the app, including Segment Anything masks.
+View, measure and export the radiometric photos from DJI's thermal drones, on a Mac or a Windows PC.
 
-## Requirements
+dj thermo opens the thermal photos (R-JPEGs) a Matrice 4T or Mavic 3T takes, one shot or a whole flight at a time. It lays the thermal image over the drone's visual photo, colors the temperatures the way you choose, lets you outline regions by hand or with Segment Anything, reads their temperatures, and exports the result. Everything runs on your computer, with no account, no uploads and no internet connection.
 
-- macOS on Apple silicon, or Windows 10 / 11 (x64)
-- Node 22+ to build
+![The dj thermo viewer on Windows: a roof seen from above, its temperatures in the Spectral palette over the aligned visual photo, with an area probe around the roof reading max 65.5, min 29.2 and average 58.5 °C. The side panel shows the image's measurement settings, a histogram with the temperature band and the render settings](docs/images/viewer.jpg)
 
-## Install
+## What it does
 
-Download from [Releases](https://github.com/vicgarcia/dj-thermo/releases).
+- **Opens a whole flight.** Point it at a folder or the drone's SD card, and it pairs each thermal photo with the visual photo taken with it and shows the shots as a grid.
+- **Colors temperatures your way.** Absolute, equalized or isotherm color mapping, seven palettes, and a temperature band you can fix in °C, so every roof in a flight uses the same colors.
+- **Lines up the visual photo.** The drone's visual photo is aligned under the thermal image automatically, at the opacity you choose.
+- **Measures regions.** Point readings, and area probes with their max, min and average. Masks limit the histogram and colors to the pixels you care about, and **Auto** outlines an object from one click.
+- **Exports.** PNG pictures as shown, or R-JPEGs that keep the temperature data. Export one shot, or a whole selection with each shot's own settings.
 
-**macOS:** open the dmg and drag dj thermo to Applications. The app isn't notarized, so the first
-launch is blocked: open System Settings → Privacy & Security and click Open Anyway.
+## Is it for you?
 
-**Windows:** run `dj-thermo-<version>-x64-setup.exe`. It installs for your user without admin
-rights; choose "for all users" or another folder in the installer if you like. The installer isn't
-code signed, so SmartScreen may stop it: click More info → Run anyway. Once installed, JPEGs offer
-dj thermo under Open with (your default image viewer is left alone), and right-clicking a folder or
-drive, such as a drone's SD card, offers Open in dj thermo (on Windows 11, under Show more
-options).
+It fits if you fly a DJI Matrice 4T or Mavic 3T and want to inspect and report on its thermal photos on macOS (Apple silicon) or Windows 10 or 11 (x64).
 
-## Run
+It doesn't read video or photos from other cameras, and it doesn't save your work: settings, masks and probes last until you close the app, and only exports are written to disk. [Overview](docs/overview.md) lists the limits.
 
-```sh
-npm install
-npm run dev                       # the app with hot reload
-```
+## Get started
 
-## Build
+1. **[Install](docs/install.md)** the dmg or the Windows installer from [Releases](https://github.com/vicgarcia/dj-thermo/releases). The app isn't code signed, so the page shows how to get past the first-launch warning.
+2. **Open a flight:** a folder of photos or the drone's SD card. [Opening images](docs/opening.md) covers every way in.
+3. **Open a shot** to adjust it, measure it and export it, as [The viewer](docs/viewer.md) describes.
 
-```sh
-npm run fetch-model               # the SAM model, once
-npm run dist                      # the installer for this OS in dist/: the arm64 dmg on macOS,
-                                  # the x64 setup.exe on Windows
-```
+## Documentation
 
-Pushing a `v*` tag that matches package.json's version builds the arm64 dmg on macOS and the x64
-installer on Windows, on GitHub Actions, and publishes the two together as a release.
+[Overview](docs/overview.md) · [Install](docs/install.md) · [Opening images](docs/opening.md) · [The viewer](docs/viewer.md) · [Masks and probes](docs/masks-and-probes.md) · [Exporting](docs/exporting.md) · [Temperatures](docs/temperatures.md) · [Troubleshooting](docs/troubleshooting.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-## Develop
-
-See [AGENTS.md](AGENTS.md) for the layout, commands and conventions.
+dj thermo is an independent project, not made or endorsed by DJI.
