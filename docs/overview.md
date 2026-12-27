@@ -17,6 +17,8 @@ A thermal photo and its visual photo together make a **shot**. [Opening images](
 
 ## The three screens
 
+![The home screen: the dj thermo icon with Open Image (Ctrl+O) and Open Folder (Ctrl+Shift+O) buttons below it](images/home.png)
+
 | Screen | What it's for |
 |---|---|
 | **Home** | Opening a photo, a pair or a folder. You can also drop them on the window |

@@ -44,6 +44,8 @@ In the grid, **Export** in the side panel (or ⌘E) exports the selected shots, 
 2. Watch the progress. **Stop** (or Esc) ends it after the current shot.
 3. Read the summary: how many files were written, which shots failed and why, and which went out without their visual underlay and why.
 
+![Batch export, top to bottom: the sheet for 2 selected shots with Cancel and Choose Folder…, its progress at 1 of 2 with a Stop button, and the summary reading 2 exported, with Show in Explorer and Done](images/batch-export.png)
+
 Each shot uses its own render settings: the ones set in the viewer, or applied with [Batch settings](opening.md#batch-settings). The visual photo is aligned again for each shot. Masks and probes are left out of batch exports, and an automatic band covers each whole photo; export a shot from the viewer to include them.
 
 A batch never overwrites anything: if a name is taken, the new file gets ` (2)`, ` (3)` and so on.
