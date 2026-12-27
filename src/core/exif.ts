@@ -5,10 +5,8 @@ import type { ExifInfo, GpsPosition } from '@shared/types.ts'
 import { APP1, headerSegments, isSof, type Segment } from './jpeg.ts'
 import { asciiValue, type Ifd, numberValue, readIfd, readTiff, type Tiff } from './tiff.ts'
 
-export const TAG_IMAGE_DESCRIPTION = 0x010e
 export const TAG_MAKE = 0x010f
 export const TAG_MODEL = 0x0110
-export const TAG_SOFTWARE = 0x0131
 export const TAG_EXIF_IFD = 0x8769
 export const TAG_GPS_IFD = 0x8825
 export const TAG_DATE_TIME_ORIGINAL = 0x9003

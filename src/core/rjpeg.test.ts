@@ -1,7 +1,4 @@
-import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -16,9 +13,8 @@ import {
 } from '../../tests/fixtures.ts'
 import { readExif } from './exif.ts'
 import { concat, headerSegments, jpegLayout } from './jpeg.ts'
-import { decodeThermal, derivedRjpeg, isRadiometric, readParams, thermalData } from './rjpeg.ts'
+import { decodeThermal, isRadiometric, readParams, thermalData } from './rjpeg.ts'
 
-const hasExiftool = spawnSync('exiftool', ['-ver']).status === 0
 const thermal = readBytes(THERMAL_PATH)
 const visual = readBytes(VISUAL_PATH)
 
@@ -26,11 +22,8 @@ function sha256(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex')
 }
 
-function hex(marker: number): string {
-  return marker.toString(16).toUpperCase()
-}
-
-// a valid 1280x1024 JPEG: the visible picture of the python-written derived R-JPEG
+// a valid 1280x1024 JPEG with no DJI maker note: the visible picture of the python library's derived
+// R-JPEG (golden/derived.jpg, kept as a sample of a big-endian EXIF block)
 function testPicture(): Uint8Array {
   const derived = readBytes(join(GOLDEN, 'derived.jpg'))
   const { head, end } = jpegLayout(derived)
@@ -89,74 +82,12 @@ describe('readParams', () => {
   })
 })
 
-describe('derivedRjpeg', () => {
-  const derived = derivedRjpeg(thermal, testPicture())
-  const meta = goldenMeta()
-
-  it('copies the thermal segments byte for byte', () => {
-    const segments = headerSegments(derived)
-    const markers = [['APP3', 0xe3], ['APP4', 0xe4], ['APP5', 0xe5]] as const
-    for (const [name, marker] of markers) {
-      const blob = concat(
-        segments.filter((s) => s.marker === marker).map((s) => derived.subarray(s.start, s.end)),
-      )
-      expect(sha256(blob), name).toBe(meta.derived.thermal_segments_sha256[name])
-    }
-  })
-
-  it('has the golden segment layout', () => {
-    const markers = headerSegments(derived).map((s) => hex(s.marker))
-    const golden = meta.derived.segment_markers
-    expect(markers.slice(0, golden.length)).toEqual(golden)
-    expect(jpegLayout(derived).end).toBe(derived.length)
-  })
-
-  it('reads back the same temps, params and exif as the original', () => {
-    const a = decodeThermal(thermal)
-    const b = decodeThermal(derived)
-    expect(b.temps).toEqual(a.temps)
-    expect(b.params).toEqual(a.params)
-    expect(readParams(derived)).toEqual(readParams(thermal))
-    const exifA = readExif(thermal)
-    const exifB = readExif(derived)
-    expect(exifB.make).toBe(exifA.make)
-    expect(exifB.model).toBe(exifA.model)
-    expect(exifB.dateTimeOriginal).toBe(exifA.dateTimeOriginal)
-    expect(exifB.gps).toEqual(exifA.gps)
-    expect([exifB.pictureWidth, exifB.pictureHeight]).toEqual(meta.derived.size)
-  })
-
-  it.skipIf(!hasExiftool)('gives exiftool identical ThermalData and the new tags', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'dj-thermo-'))
-    try {
-      const path = join(dir, 'derived.jpg')
-      writeFileSync(path, derived)
-      const out = spawnSync('exiftool', ['-b', '-ThermalData', path])
-      expect(out.status).toBe(0)
-      expect(sha256(out.stdout)).toBe(sha256(thermalData(thermal)))
-      const args = ['-j', '-n', '-Software', '-ImageDescription', '-Warning', path]
-      const [info] = JSON.parse(spawnSync('exiftool', args, { encoding: 'utf8' }).stdout)
-      expect(info.Software).toBe('dj-thermo')
-      expect(info.ImageDescription).toBe('Rendered view; temperatures are in the thermal data')
-      expect(info.Warning).toBeUndefined()
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
-    }
-  })
-
-  it('rejects a picture of the wrong size and an original without thermal data', () => {
-    expect(() => derivedRjpeg(thermal, visual)).toThrow(/8064x6048.*1280x1024/)
-    expect(() => derivedRjpeg(visual, testPicture())).toThrow(/no thermal data/)
-  })
-})
-
 describe('invalid input', () => {
   it('rejects a non-JPEG', () => {
     const text = new TextEncoder().encode('hello, this is not an image')
     expect(() => decodeThermal(text)).toThrow(/not a JPEG/)
     expect(() => readParams(text)).toThrow(/not a JPEG/)
-    expect(() => derivedRjpeg(text, testPicture())).toThrow(/not a JPEG/)
-    expect(() => derivedRjpeg(thermal, text)).toThrow(/not a JPEG/)
+    expect(() => jpegLayout(text)).toThrow(/not a JPEG/)
   })
 
   it('rejects a visual JPEG with no thermal data', () => {
@@ -169,9 +100,10 @@ describe('invalid input', () => {
         /truncated|not a JPEG/,
       )
     }
-    // cut inside the scan: the header (and so the temps) survive, but there is no EOI to copy to
+    // cut inside the scan: the header (and so the temps) survive
     expect(decodeThermal(thermal.subarray(0, thermal.length - 1000)).width).toBe(640)
-    expect(() => derivedRjpeg(thermal, testPicture().subarray(0, 50_000))).toThrow(/truncated/)
+    // a picture cut inside its scan has no end marker to find
+    expect(() => jpegLayout(testPicture().subarray(0, 50_000))).toThrow(/truncated/)
   })
 
   it('rejects garbage after SOI', () => {
@@ -231,14 +163,5 @@ describe('M3T', () => {
     expect([t.pictureWidth, t.pictureHeight]).toEqual([640, 512])
     expect([v.pictureWidth, v.pictureHeight]).toEqual([4000, 3000])
     expect([t.focalLength35mm, v.focalLength35mm]).toEqual([40, 24])
-  })
-
-  it('round-trips through a derived R-JPEG', () => {
-    const { head, end } = jpegLayout(m3t)
-    const picture = concat([new Uint8Array([0xff, 0xd8]), m3t.subarray(head, end)])
-    const derived = derivedRjpeg(m3t, picture)
-    expect(decodeThermal(derived).temps).toEqual(decodeThermal(m3t).temps)
-    expect(readParams(derived)).toEqual(readParams(m3t))
-    expect(readExif(derived).model).toBe('M3T')
   })
 })

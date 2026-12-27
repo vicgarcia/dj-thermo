@@ -1,6 +1,5 @@
-// a small TIFF IFD reader and writer, enough for EXIF APP1 blocks and DJI's bare maker note IFD.
-// the reader keeps each entry's raw value bytes in the source byte order; the writer always writes
-// little-endian, so copying an entry from a big-endian file swaps it on the way
+// a small TIFF IFD reader, enough for EXIF APP1 blocks and DJI's bare maker note IFD. it keeps
+// each entry's raw value bytes in the source byte order
 
 export const TYPE_BYTE = 1
 export const TYPE_ASCII = 2
@@ -30,9 +29,6 @@ const TYPE_SIZES: Record<number, number> = {
   [TYPE_FLOAT]: 4,
   [TYPE_DOUBLE]: 8,
 }
-
-// the byte-swap unit: a rational is two 4-byte integers, each swapped on its own
-const SWAP_UNITS: Record<number, number> = { ...TYPE_SIZES, [TYPE_RATIONAL]: 4, [TYPE_SRATIONAL]: 4 }
 
 const LITTLE_ENDIAN_MARK = 0x4949 // "II"
 const BIG_ENDIAN_MARK = 0x4d4d // "MM"
@@ -176,112 +172,4 @@ export function numberValue(
     default:
       return null
   }
-}
-
-// ---- writing ----
-
-export type WriteEntry = {
-  tag: number
-  type: number
-  count: number
-  value: Uint8Array // little-endian value bytes, size(type) * count long
-}
-
-// a sub-IFD written after its parent, linked by a LONG pointer entry with this tag
-export type WriteIfd = {
-  entries: WriteEntry[]
-  subIfds?: { tag: number; ifd: WriteIfd }[]
-}
-
-// an entry copied from a parsed file, swapped to little-endian when the source was big-endian.
-// null when its value could not be read
-export function copyEntry(tiff: Tiff, entry: TiffEntry | undefined): WriteEntry | null {
-  if (!entry?.value) return null
-  const value = entry.value.slice()
-  const unit = SWAP_UNITS[entry.type] ?? 1
-  if (!tiff.littleEndian && unit > 1) {
-    for (let at = 0; at + unit <= value.length; at += unit) value.subarray(at, at + unit).reverse()
-  }
-  return { tag: entry.tag, type: entry.type, count: entry.count, value }
-}
-
-export function asciiEntry(tag: number, text: string): WriteEntry {
-  const value = new Uint8Array(text.length + 1) // nul terminated
-  for (let i = 0; i < text.length; i++) value[i] = text.charCodeAt(i) & 0xff
-  return { tag, type: TYPE_ASCII, count: value.length, value }
-}
-
-export function undefinedEntry(tag: number, value: Uint8Array): WriteEntry {
-  return { tag, type: TYPE_UNDEFINED, count: value.length, value }
-}
-
-// out-of-line values start on a word boundary, as the TIFF spec asks
-function padded(length: number): number {
-  return length + (length & 1)
-}
-
-function outOfLine(entry: WriteEntry): boolean {
-  return entry.value.length > INLINE_VALUE_BYTES
-}
-
-function ifdSize(ifd: WriteIfd): number {
-  const entryCount = ifd.entries.length + (ifd.subIfds?.length ?? 0)
-  let size = IFD_COUNT_BYTES + entryCount * IFD_ENTRY_BYTES + IFD_NEXT_BYTES
-  for (const entry of ifd.entries) if (outOfLine(entry)) size += padded(entry.value.length)
-  for (const sub of ifd.subIfds ?? []) size += ifdSize(sub.ifd)
-  return size
-}
-
-// writes ifd at offset and returns the offset just past it and its sub-IFDs
-function writeIfd(out: Uint8Array, view: DataView, ifd: WriteIfd, offset: number): number {
-  const subs = ifd.subIfds ?? []
-  const entryCount = ifd.entries.length + subs.length
-  let dataAt = offset + IFD_COUNT_BYTES + entryCount * IFD_ENTRY_BYTES + IFD_NEXT_BYTES
-  for (const entry of ifd.entries) if (outOfLine(entry)) dataAt += padded(entry.value.length)
-  // sub-IFDs go after this IFD's own data, in order
-  const subOffsets = new Map<number, number>()
-  let subAt = dataAt
-  for (const sub of subs) {
-    subOffsets.set(sub.tag, subAt)
-    subAt += ifdSize(sub.ifd)
-  }
-  const pointers: WriteEntry[] = subs.map((sub) => {
-    const value = new Uint8Array(4)
-    new DataView(value.buffer).setUint32(0, subOffsets.get(sub.tag) ?? 0, true)
-    return { tag: sub.tag, type: TYPE_LONG, count: 1, value }
-  })
-  // readers expect entries in ascending tag order
-  const all = [...ifd.entries, ...pointers].sort((a, b) => a.tag - b.tag)
-  view.setUint16(offset, all.length, true)
-  let valueAt = offset + IFD_COUNT_BYTES + all.length * IFD_ENTRY_BYTES + IFD_NEXT_BYTES
-  all.forEach((entry, k) => {
-    const at = offset + IFD_COUNT_BYTES + k * IFD_ENTRY_BYTES
-    view.setUint16(at, entry.tag, true)
-    view.setUint16(at + 2, entry.type, true)
-    view.setUint32(at + 4, entry.count, true)
-    if (outOfLine(entry)) {
-      view.setUint32(at + 8, valueAt, true)
-      out.set(entry.value, valueAt)
-      valueAt += padded(entry.value.length)
-    } else {
-      out.set(entry.value, at + 8)
-    }
-  })
-  // next-IFD offset stays 0: one image, no thumbnail IFD
-  let end = subAt
-  subs.forEach((sub) => {
-    end = Math.max(end, writeIfd(out, view, sub.ifd, subOffsets.get(sub.tag) ?? 0))
-  })
-  return end
-}
-
-// a little-endian TIFF block with ifd0 as its first IFD
-export function writeTiff(ifd0: WriteIfd): Uint8Array {
-  const out = new Uint8Array(TIFF_HEADER_BYTES + ifdSize(ifd0))
-  const view = viewOf(out)
-  view.setUint16(0, LITTLE_ENDIAN_MARK)
-  view.setUint16(2, TIFF_MAGIC, true)
-  view.setUint32(4, TIFF_HEADER_BYTES, true)
-  writeIfd(out, view, ifd0, TIFF_HEADER_BYTES)
-  return out
 }
