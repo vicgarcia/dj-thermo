@@ -26,6 +26,8 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 | `scripts/goldens.py` | regenerates `tests/fixtures/golden/` and `src/core/palettes.json` from `../dji-thermal` |
 | `build/` | the app icon: `icon.svg` source, generated `icon.icns` (packaged macOS), `icon.ico` (packaged Windows, dev window icon there) and `icon.png` (dev dock) |
 | `resources/models/` | SAM ONNX files (gitignored, fetched by script; bundled as extraResources) |
+| `docs/` | user and developer documentation, one page per topic, indexed by `docs/README.md` and linked from the README; pictures in `docs/images/` |
+| `CONTRIBUTING.md`, `CHANGELOG.md` | how to report bugs and work on the code; what each release changed |
 
 ## Commands
 
@@ -98,7 +100,8 @@ still builds the dmg there.
   runs in workers, main and Vitest alike.
 - Units in names: `tempC`, `distanceM`, `ms`, `sizeBytes`. Temperatures are °C everywhere.
 - Ports from the Python library keep its behavior; tests compare against `tests/fixtures/golden/`.
-- Comments are lowercase and say why. Docs change in the same commit as the code.
+- Comments are lowercase and say why. Docs change in the same commit as the code: the `docs/` page that
+  describes the behavior, and a line in `CHANGELOG.md` for anything a user would notice.
 - Contracts (`src/shared/*`) change deliberately and in their own commit, since every part uses them.
 
 ## Gotchas
