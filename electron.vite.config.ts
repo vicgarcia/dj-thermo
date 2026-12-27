@@ -10,7 +10,18 @@ const alias = {
 }
 
 export default defineConfig({
-  main: { resolve: { alias } },
+  main: {
+    resolve: { alias },
+    // the app, and the dj-thermo command (out/main/cli.js), which runs without electron's api
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve(import.meta.dirname, 'src/main/index.ts'),
+          cli: resolve(import.meta.dirname, 'src/cli/index.ts'),
+        },
+      },
+    },
+  },
   preload: {
     resolve: { alias },
     // sandboxed preloads must be a single CommonJS file
