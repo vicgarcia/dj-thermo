@@ -2,6 +2,9 @@
 # (shell scripts with crlf don't run; goldens and fixtures must never be touched)
 * text=auto eol=lf
 
+# cmd wants its own line endings
+*.cmd text eol=crlf
+
 *.JPG binary
 *.jpg binary
 *.png binary

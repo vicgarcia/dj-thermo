@@ -6,7 +6,8 @@ directories:
 files:
   - out/**
   - package.json
-# no native modules and no runtime dependencies: everything is bundled into out/
+# everything is bundled into out/ except @napi-rs/canvas (the cli's), whose prebuilt binary for this
+# OS comes from npm and is unpacked from the asar; nothing to rebuild
 npmRebuild: false
 electronLanguages:
   - en
@@ -17,9 +18,14 @@ extraResources:
     filter:
       - '**/*'
       - '!.gitkeep'
+  # the dj-thermo command, which the installers put on the PATH
+  - from: build/bin
+    to: bin
 mac:
   target:
-    - target: dmg
+    # a pkg rather than a dmg: its postinstall script puts the dj-thermo command on the PATH, which
+    # dragging an app out of a dmg can't do
+    - target: pkg
       arch: arm64
   category: public.app-category.photography
   # ad-hoc signed ('-'), not with a Developer ID: Apple Silicon refuses to run an unsigned download
@@ -44,9 +50,21 @@ mac:
         LSHandlerRank: Alternate
         LSItemContentTypes:
           - public.folder
-dmg:
-  writeUpdateInfo: false
+pkg:
+  scripts: pkg-scripts
+  # always /Applications: the command links to the app there, and macOS would otherwise update
+  # whatever copy of the app it finds, such as a build in dist/
+  isRelocatable: false
+  # reinstalling an older version replaces a newer one
+  isVersionChecked: false
+  overwriteAction: upgrade
+  allowAnywhere: false
+  allowCurrentUserHome: false
 win:
+  extraResources:
+    # puts the command's folder on the PATH, and takes it off when uninstalling
+    - from: build/path.ps1
+      to: path.ps1
   # x64 only (Arm PCs run it under emulation)
   target:
     - target: nsis
@@ -64,5 +82,5 @@ nsis:
   shortcutName: dj thermo
   uninstallDisplayName: dj thermo
   artifactName: dj-thermo-${version}-${arch}-setup.${ext}
-  # Open with for JPEGs and Open in dj thermo for folders and drives, never the default viewer
+  # the dj-thermo command on the PATH, Open with for JPEGs, and Open in dj thermo for folders and drives, never the default viewer
   include: build/installer.nsh

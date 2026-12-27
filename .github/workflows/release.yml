@@ -1,5 +1,5 @@
 # builds the installers and publishes them together as one GitHub release with exactly two files:
-# the apple silicon (arm64) dmg from macOS and the x64 setup.exe from Windows. runs when a version
+# the apple silicon (arm64) pkg from macOS and the x64 setup.exe from Windows. runs when a version
 # tag is pushed
 # (git tag v1.1.0 && git push origin v1.1.0); the tag must match package.json's version. run it by
 # hand from the Actions tab to get the installers as workflow artifacts, with no release
@@ -18,9 +18,9 @@ jobs:
     strategy:
       matrix:
         include:
-          # apple silicon, the only arch the dmg targets
+          # apple silicon, the only arch the pkg targets
           - os: macos-latest
-            installers: dist/*-arm64.dmg
+            installers: dist/*-arm64.pkg
           - os: windows-latest
             installers: dist/*-x64-setup.exe
     runs-on: ${{ matrix.os }}
@@ -59,6 +59,40 @@ jobs:
 
       - run: npm run dist
 
+      # a real install on each OS: the dj-thermo command has to be on the PATH and render
+      - name: install the pkg and run the command
+        if: runner.os == 'macOS'
+        run: |
+          sudo installer -pkg dist/*-arm64.pkg -target /
+          test "$(/usr/local/bin/dj-thermo --version)" = "$(node -p "require('./package.json').version")"
+          /usr/local/bin/dj-thermo render tests/fixtures --out "$RUNNER_TEMP/renders" --json
+
+      - name: install the setup.exe, run the command, uninstall
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          function UserPath { (Get-Item HKCU:\Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames') }
+          # an unexpanded entry, as real PATHs have, which has to come through untouched
+          Set-ItemProperty HKCU:\Environment Path "$(UserPath);%USERPROFILE%\dj-test" -Type ExpandString
+          $before = (UserPath).Split(';') | Where-Object { $_ }
+          $setup = (Get-Item dist\*-x64-setup.exe).FullName
+          Start-Process $setup '/S', '/currentuser' -Wait
+          $added = @((UserPath).Split(';') | Where-Object { $_ -and $_ -notin $before })
+          if ($added.Count -ne 1) { throw "expected one new PATH entry, got: $added" }
+          $env:Path += ";$added"
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $got = dj-thermo --version
+          if ($got -ne $version) { throw "dj-thermo --version printed '$got', expected $version" }
+          dj-thermo render tests/fixtures --out "$env:RUNNER_TEMP\renders" --json
+          if ($LASTEXITCODE) { throw "render exited $LASTEXITCODE" }
+          & 'C:\Program Files\Git\bin\bash.exe' -c "'$($added.Replace('\', '/'))/dj-thermo' --version"
+          if ($LASTEXITCODE) { throw "the git bash command exited $LASTEXITCODE" }
+          $home_ = Split-Path (Split-Path $added)
+          # _?= keeps the uninstaller in place, so -Wait waits for the work and not for a copy of it
+          Start-Process (Get-Item "$home_\Uninstall*.exe").FullName '/S', '/currentuser', "_?=$home_" -Wait
+          $after = (UserPath).Split(';') | Where-Object { $_ }
+          if (Compare-Object $before $after) { throw "the uninstaller left the PATH as: $(UserPath)" }
+
       - uses: actions/upload-artifact@v7
         with:
           name: installers-${{ runner.os }}
@@ -82,7 +116,7 @@ jobs:
         run: |
           ls -l dist
           test "$(ls dist | wc -l)" -eq 2
-          ls dist/*-arm64.dmg dist/*-x64-setup.exe
+          ls dist/*-arm64.pkg dist/*-x64-setup.exe
 
       - name: publish the release
         env:

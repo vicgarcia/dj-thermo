@@ -13,34 +13,41 @@ Python + exiftool + torch) with TypeScript only: no Python, no exiftool, no side
 | `src/shared/types.ts` | contracts every part builds against: frames, shots, render settings, SAM |
 | `src/shared/ipc.ts` | `ThermoApi` (exposed as `window.thermo`) and the ipc channel names |
 | `src/core/` | pure TS, no DOM or Electron: `rjpeg` (temps, params; read only), `exif`, `pairing` (DJI names → shots), `paths` (path strings on either separator, for code without `node:path`), `align` (visual fit), `render` (temps → RGBA), `palettes.json` |
-| `src/main/` | main process: `index` (lifecycle, open-file queue, single instance), `argv` (paths from a command line), `window`, `pageUrl` (is a frame the app's own page), `ipc` (handlers), `scan`, `exports`, `access` (session allowlists), `validate`, `menu` |
+| `src/pipeline/` | one shot to a finished picture, shared by the app and the cli: `underlay` (decode, fit, cut out), `compose` (layers + legend), `renderShot` (all of it, no masks or probes), `raster` (the canvas each side passes in), `fonts` |
+| `src/files/` | node fs, no Electron, shared by main and the cli: `scan`, `exports` |
+| `src/cli/` | the `dj-thermo` command: `args`, `inputs` (paths → shots), `run` (render, info), `raster` (`@napi-rs/canvas`) |
+| `src/main/` | main process: `index` (lifecycle, open-file queue, single instance), `argv` (paths from a command line), `window`, `pageUrl` (is a frame the app's own page), `ipc` (handlers), `access` (session allowlists), `validate`, `menu` |
 | `src/preload/` | the `window.thermo` bridge; one ipc call per method |
 | `src/renderer/src/state.tsx` | app state (screens, scan, selection, per-shot settings), in memory |
 | `src/renderer/src/grid/` | home screen and the folder grid |
 | `src/renderer/src/viewer/` | the single-shot viewer |
-| `src/renderer/src/export/` | export composition (underlay + thermal + overlay + legend) and PNG encoding |
+| `src/renderer/src/export/` | the batch export sheet and its loop over `pipeline/renderShot` |
+| `src/renderer/src/raster.ts` | the pipeline's `Raster` on Chromium's canvas |
 | `src/renderer/src/sam/` | the page-side `SamApi` client the viewer uses |
 | `src/renderer/src/workers/` | `decode`, `align`, `sam` workers, typed via `rpc.ts`, shared through `clients.ts` |
 | `tests/fixtures/` | a sample M4T thermal + visual pair, `golden/` outputs from the Python library, and an M3T pair in `m3t/`. All carry a made-up GPS position and zeroed serials: the repo is public |
 | `tests/e2e/` | Playwright tests against the built app |
 | `scripts/goldens.py` | regenerates `tests/fixtures/golden/` and `src/core/palettes.json` from `../dji-thermal` |
 | `build/` | the app icon: `icon.svg` source, generated `icon.icns` (packaged macOS), `icon.ico` (packaged Windows, dev window icon there) and `icon.png` (dev dock) |
+| `build/bin/`, `build/pkg-scripts/`, `build/path.ps1` | the installed `dj-thermo` command, and how it gets on the PATH: a link in `/usr/local/bin` made by the pkg's postinstall, and a PATH entry made by the NSIS installer |
 | `resources/models/` | SAM ONNX files (gitignored, fetched by script; bundled as extraResources) |
 | `docs/` | user and developer documentation, one page per topic, indexed by `docs/README.md` and linked from the README; pictures in `docs/images/` |
+| `SKILL.md` | the agent skill for the `dj-thermo` command; keep it current with `src/cli/args.ts` |
 | `CONTRIBUTING.md`, `CHANGELOG.md` | how to report bugs and work on the code; what each release changed |
 
 ## Commands
 
 - `npm run dev` — app with hot reload; main or preload edits rebuild and restart the app (`--watch`)
+- `npm run build && node out/main/cli.js --help` — the `dj-thermo` command
 - `npm test` — Vitest unit tests (`src/**/*.test.ts`)
 - `npm run e2e` — build, then Playwright against the built app
 - `npm run lint && npm run typecheck` — oxlint + tsc for both the node and web configs
 - `npm run fetch-model` — download the SAM ONNX files into `resources/models/` (pinned, sha256-checked; needed before `dist` and the sam e2e)
-- `npm run dist` — installers for the OS it runs on, in `dist/`: an ad-hoc signed arm64 dmg on macOS
-  (not notarized), an unsigned x64 NSIS installer on Windows (`dist:mac` / `dist:win` to name one).
+- `npm run dist` — installers for the OS it runs on, in `dist/`: an arm64 pkg on macOS (ad-hoc signed app,
+  not notarized), an unsigned x64 NSIS installer on Windows (`dist:mac` / `dist:win` to name one).
   Build each on its own OS
 - Release: bump `version` in package.json, commit, then `git tag v<version> && git push origin v<version>`;
-  `.github/workflows/release.yml` checks, builds the arm64 dmg on macOS and the x64 installer on
+  `.github/workflows/release.yml` checks, builds the arm64 pkg on macOS and the x64 installer on
   Windows, and publishes one GitHub release with exactly those two (electron-builder never publishes:
   `--publish never`)
 - `scripts/icon.sh` — regenerate `build/icon.icns`, `build/icon.ico` and `build/icon.png` from `build/icon.svg`
@@ -53,13 +60,17 @@ Run after every change: `npm run lint && npm run typecheck && npm test`
 `.github/workflows/ci.yml` runs all of that and `npm run e2e` on Windows for every push to main and
 every pull request. macOS runs nothing in CI (hosted macOS runners are too scarce): run the suite,
 `npm run e2e` included, on a Mac before merging anything that touches macOS behavior; `release.yml`
-still builds the dmg there.
+still builds the pkg there.
 
 ## Architecture
 
 - **Data flow:** main reads bytes (`window.thermo.readFile`) → renderer hands them to a worker →
   `decode.worker` returns a `ThermalFrame` (Float32 °C) → `core/render` makes RGBA for a canvas.
   The visual frame goes to `align.worker`, which returns the fit and a 1280x1024 underlay bitmap.
+- **The cli shares the app's code.** Anything that decides how an export looks belongs in `core/` or
+  `pipeline/`, never in `renderer/` or `cli/` alone. `pipeline/` draws only through the `Raster` it is
+  given; `cli/`, `files/` and `pipeline/` never import Electron (the cli runs as plain node).
+  `tests/e2e/cli.spec.ts` compares the cli's PNGs with the app's, within a tolerance: two Skia builds.
 - **Screens:** home → grid (more than one shot) → viewer. A single image or pair opens straight
   into the viewer. Folder, file dialog, window drop and command-line paths all produce a `ScanResult`.
 - **A shot opens whole.** `Viewer` blocks with `LoadingScreen` while the thermal decodes and the
@@ -96,7 +107,7 @@ still builds the dmg there.
 
 - TypeScript strict, 2-space indent, single quotes, no semicolons, trailing commas, ~100 columns.
 - `type` over `interface`; string-literal unions, no enums; `import type` for types; imports carry `.ts`.
-- `@shared/*` and `@core/*` aliases. `core/` must stay free of DOM and Electron imports so it
+- `@shared/*`, `@core/*`, `@pipeline/*` and `@files/*` aliases (tsconfig, electron-vite and vitest configs). `core/` must stay free of DOM and Electron imports so it
   runs in workers, main and Vitest alike.
 - Units in names: `tempC`, `distanceM`, `ms`, `sizeBytes`. Temperatures are °C everywhere.
 - Ports from the Python library keep its behavior; tests compare against `tests/fixtures/golden/`.

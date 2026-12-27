@@ -1,0 +1,14 @@
+#!/bin/sh
+# run as root by the macOS installer once the app is in place: puts the dj-thermo command on the
+# PATH (/usr/local/bin is on it for every user). $2 is the folder the app went into, $3 the volume.
+# never fails the install, and never replaces something that isn't a link
+
+bin="${3%/}/usr/local/bin"
+command="${2%/}/dj thermo.app/Contents/Resources/bin/dj-thermo"
+mkdir -p "$bin"
+if [ -e "$bin/dj-thermo" ] && [ ! -L "$bin/dj-thermo" ]; then
+  echo "dj-thermo: $bin/dj-thermo is not a link; left alone"
+else
+  ln -sfn "$command" "$bin/dj-thermo"
+fi
+exit 0

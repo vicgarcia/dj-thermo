@@ -22,7 +22,7 @@ It doesn't read video or photos from other cameras, and it doesn't save your wor
 
 ## Get started
 
-1. **[Install](docs/install.md)** the dmg or the Windows installer from [Releases](https://github.com/vicgarcia/dj-thermo/releases). The app isn't code signed, so the page shows how to get past the first-launch warning.
+1. **[Install](docs/install.md)** the macOS or Windows installer from [Releases](https://github.com/vicgarcia/dj-thermo/releases). The app isn't code signed, so the page shows how to get past the first-launch warning.
 2. **Open a flight:** a folder of photos or the drone's SD card. [Opening images](docs/opening.md) covers every way in.
 3. **Open a shot** to adjust it, measure it and export it, as [The viewer](docs/viewer.md) describes.
 

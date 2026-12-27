@@ -4,16 +4,16 @@ Download the latest version from [Releases](https://github.com/vicgarcia/dj-ther
 
 | You have | Download |
 |---|---|
-| A Mac with Apple silicon (M1 or later) | `dj-thermo-<version>-arm64.dmg` |
+| A Mac with Apple silicon (M1 or later) | `dj-thermo-<version>-arm64.pkg` |
 | A Windows 10 or 11 PC | `dj-thermo-<version>-x64-setup.exe` |
 
-Each is about 300 MB, most of it the Segment Anything model, so **Auto** works without a connection.
+Each is about 300 MB, most of it the Segment Anything model, so **Auto** works without a connection. Both also install the [`dj-thermo` command](command-line.md), ready in any terminal opened afterwards.
 
 ## macOS
 
-1. Open the dmg and drag **dj thermo** to **Applications**.
-2. Open dj thermo from Applications. macOS blocks it the first time, because the app isn't notarized by Apple.
-3. Open **System Settings → Privacy & Security**, scroll to the message about dj thermo, and click **Open Anyway**. Confirm, and it opens. You only do this once per version.
+1. Open `dj-thermo-<version>-arm64.pkg`. macOS blocks it the first time, because it isn't signed or notarized with an Apple developer account.
+2. Open **System Settings → Privacy & Security**, scroll to the message about the installer, and click **Open Anyway**. You do this once per version.
+3. Follow the installer. It asks for your password, because it puts dj thermo in **Applications** and the `dj-thermo` command in `/usr/local/bin`.
 
 Once it's installed, Finder offers dj thermo under **Open With** for JPEGs and folders, and you can drop photos or folders on its Dock icon. It never becomes your default image viewer.
 
@@ -33,14 +33,14 @@ The installer adds dj thermo to the Start menu and the desktop, and to Explorer:
 
 ## Upgrading
 
-Install the new version over the old one: drag it to Applications and replace the old copy on macOS, or run the new installer on Windows. Close dj thermo first. Nothing needs migrating, because the app saves no settings. The [changelog](../CHANGELOG.md) says what changed.
+Run the new installer over the old version. Close dj thermo first. Nothing needs migrating, because the app saves no settings. The [changelog](../CHANGELOG.md) says what changed.
 
-On macOS, a new version needs **Open Anyway** once more.
+On macOS, a new version's installer needs **Open Anyway** once more.
 
 ## Removing it
 
-- **macOS:** quit dj thermo and drag it from Applications to the Trash.
-- **Windows:** open **Settings → Apps → Installed apps**, find **dj thermo**, and choose **Uninstall**. This also removes its Explorer entries.
+- **macOS:** quit dj thermo and drag it from Applications to the Trash. To remove the command as well, run `sudo rm /usr/local/bin/dj-thermo`.
+- **Windows:** open **Settings → Apps → Installed apps**, find **dj thermo**, and choose **Uninstall**. This also removes its Explorer entries and the command.
 
 ## Building it yourself
 

@@ -1,0 +1,19 @@
+#!/bin/sh
+# the installed dj-thermo command: runs the cli bundle in the app's own electron, as plain node, so
+# it opens no window. macOS links /usr/local/bin/dj-thermo here; on windows this one serves git
+# bash, and dj-thermo.cmd serves cmd and powershell
+
+# follow the link to the real file, inside the app
+self=$0
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case $target in
+    /*) self=$target ;;
+    *) self=$(dirname "$self")/$target ;;
+  esac
+done
+resources=$(cd "$(dirname "$self")/.." && pwd)
+
+exe="$resources/../MacOS/dj thermo"
+[ -f "$exe" ] || exe="$resources/../dj-thermo.exe"
+ELECTRON_RUN_AS_NODE=1 exec "$exe" "$resources/app.asar/out/main/cli.js" "$@"

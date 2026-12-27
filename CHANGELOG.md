@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A command line.** `dj-thermo render` turns thermal photos, pairs and folders into PNGs with the app's modes, palettes, bands and visual underlay, and `dj-thermo info` reports their temperatures. Both print JSON for scripts. Installing the app installs the command.
+- **macOS installs from a pkg instead of a dmg**, so the command can be set up with the app. It installs over a copy dragged from an earlier dmg.
+- **A skill for AI agents.** `SKILL.md` teaches Claude Code, Pi and similar agents to use the command.
 - **Exports are PNG only.** R-JPEG export is gone, from the viewer and from batch export. Export a PNG for the picture, and keep the original thermal photos for the temperatures. This also ends batch R-JPEG exports failing for Mavic 3T shots.
 
 ## 1.1.0 (2026-12-24)

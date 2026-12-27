@@ -30,7 +30,7 @@ Without the model the app still runs, with **Auto** turned off.
 |---|---|
 | `npm run lint && npm run typecheck && npm test` | oxlint, TypeScript and the unit tests. Run them after every change |
 | `npm run e2e` | Builds the app and runs the Playwright tests against it, a few minutes |
-| `npm run dist` | Builds the installer for the OS you're on, in `dist/`: the arm64 dmg on macOS, the x64 setup.exe on Windows |
+| `npm run dist` | Builds the installer for the OS you're on, in `dist/`: the arm64 pkg on macOS, the x64 setup.exe on Windows |
 
 CI runs all of these except `dist` on Windows for every pull request. It doesn't test macOS, so if your change could behave differently there, run the tests on a Mac too.
 
@@ -51,4 +51,4 @@ Bump `version` in `package.json`, commit, then push a matching tag:
 git tag v1.2.0 && git push origin v1.2.0
 ```
 
-The release workflow builds the dmg on macOS and the installer on Windows, and publishes both as one GitHub release.
+The release workflow builds the pkg on macOS and the installer on Windows, and publishes both as one GitHub release.

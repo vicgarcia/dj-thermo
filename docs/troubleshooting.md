@@ -4,9 +4,10 @@
 
 | What you see | What to do |
 |---|---|
-| macOS says it can't verify dj thermo, or that it can't be opened | Open **System Settings → Privacy & Security** and click **Open Anyway**. The app isn't notarized ([Install](install.md#macos)) |
+| macOS says it can't verify dj thermo or its installer, or that it can't be opened | Open **System Settings → Privacy & Security** and click **Open Anyway**. The app isn't notarized ([Install](install.md#macos)) |
 | Windows SmartScreen says it protected your PC | Click **More info → Run anyway**. The installer isn't code signed ([Install](install.md#windows)) |
 | No **Open in dj thermo** when you right-click a folder on Windows 11 | Choose **Show more options**: Windows 11 puts other apps' entries there |
+| `dj-thermo` isn't found in a terminal | Open a new terminal: ones open during the install don't see it |
 | Opening a photo from Explorer or Finder doesn't open a new window | It isn't meant to: it goes to the window that's already open. **File → New Window** opens another |
 
 ## Opening images

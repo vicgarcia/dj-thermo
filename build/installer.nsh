@@ -10,10 +10,27 @@
 ; SHCTX is the current user's or the machine's registry, whichever the user installed for. each
 ; launch hands its path to the running app (see src/main/index.ts, second-instance).
 
+!include WinMessages.nsh
+
 !define DJ_PROGID "dj-thermo.jpeg"
 !define DJ_VERB "dj-thermo"
 
+; the dj-thermo command's folder on the PATH (build/path.ps1), the user's or the machine's as the
+; app was installed. a failure is only logged: the app works without it
+!macro djPath ACTION
+  StrCpy $1 "User"
+  ${If} $installMode == "all"
+    StrCpy $1 "Machine"
+  ${EndIf}
+  nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\path.ps1" -Action ${ACTION} -Scope $1 -Folder "$INSTDIR\resources\bin"'
+  Pop $1
+  ; terminals opened from now on see the change without signing out
+  SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
+!macroend
+
 !macro customInstall
+  !insertmacro djPath add
+
   StrCpy $0 "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
 
   WriteRegStr SHCTX "Software\Classes\${DJ_PROGID}" "" "JPEG image"
@@ -44,6 +61,8 @@
 !macroend
 
 !macro customUnInstall
+  !insertmacro djPath remove
+
   DeleteRegKey SHCTX "Software\Classes\${DJ_PROGID}"
   DeleteRegValue SHCTX "Software\Classes\.jpg\OpenWithProgids" "${DJ_PROGID}"
   DeleteRegValue SHCTX "Software\Classes\.jpeg\OpenWithProgids" "${DJ_PROGID}"

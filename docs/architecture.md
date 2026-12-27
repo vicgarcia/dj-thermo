@@ -22,20 +22,27 @@ The page is sandboxed and can't touch the file system. It asks the main process 
 | Folder | What's in it |
 |---|---|
 | `src/core/` | Pure TypeScript with no DOM or Electron, so it runs in workers, the main process and unit tests alike: R-JPEG reading, EXIF, DJI name pairing, alignment, rendering temperatures to colors, and path strings |
-| `src/main/` | The main process: app lifecycle and the open-file queue, the window, the menu, ipc handlers, folder scans, export writes, and the allowlists that limit what the page may read and write |
+| `src/pipeline/` | A shot to a finished picture: aligning the visual photo, composing the layers and the legend. Shared by the app and the command line, each passing in its own canvas (`Raster`) |
+| `src/files/` | Folder scans and export writes, on Node's file system with no Electron; also shared |
+| `src/cli/` | The `dj-thermo` command: arguments, output, and a canvas for Node |
+| `src/main/` | The main process: app lifecycle and the open-file queue, the window, the menu, ipc handlers, and the allowlists that limit what the page may read and write |
 | `src/preload/` | The `window.thermo` bridge |
-| `src/renderer/src/` | The page: app state, the home screen and grid, the viewer, export composition, the SAM client and the workers |
+| `src/renderer/src/` | The page: app state, the home screen and grid, the viewer, batch export, the SAM client and the workers |
 | `src/shared/` | The contracts every part builds against: frames, shots, render settings, SAM, and the ipc API |
 
 ## Opening a shot
 
-1. **Scan.** Whatever was opened (a dialog, a drop, Finder or Explorer, a command line) becomes a list of paths. `main/scan` walks folders, pairs photos by name with `core/pairing`, and returns the shots.
+1. **Scan.** Whatever was opened (a dialog, a drop, Finder or Explorer, a command line) becomes a list of paths. `files/scan` walks folders, pairs photos by name with `core/pairing`, and returns the shots.
 2. **Decode.** The page asks main for the thermal photo's bytes and hands them to `decode.worker`, which joins the JPEG's APP3 segments into the 640×512 temperature grid (`core/rjpeg`) and reads the measurement settings.
-3. **Align.** If there's a visual photo, `align.worker` downscales it, finds the scale and offset where its edges best match the thermal image's (`core/align`, with an FFT correlation over 21 scales), and returns the fit and a 1280×1024 underlay bitmap. The result is cached per shot.
+3. **Align.** If there's a visual photo, `align.worker` downscales it, finds the scale and offset where its edges best match the thermal image's (`pipeline/underlay` and `core/align`, with an FFT correlation over 21 scales), and returns the fit and a 1280×1024 underlay bitmap. The result is cached per shot.
 4. **Show.** The viewer keeps a loading screen up through both steps, mounts the editor hidden, and reveals it once its canvases have drawn, so nothing appears piece by piece. Decoding and alignment time out after a minute, and a worker that crashes fails its pending calls, so the loading screen always clears.
 5. **Render.** `core/render` maps temperatures to colors for the current mode, band and palette, and the stage layers the underlay, the thermal image, masks, probes and the legend.
 
 Exports reuse the same composition in an offscreen canvas and encode it as a PNG. The app never writes temperature data: the original thermal photos are only read.
+
+## The command line
+
+`dj-thermo` ([Command line](command-line.md)) is `out/main/cli.js`, built beside the main process but never importing Electron, so it runs in plain Node or in the app's own Electron with `ELECTRON_RUN_AS_NODE=1`, with no window. Batch export and the command both call `pipeline/renderShot`. The app gives it Chromium's canvas and its workers; the command gives it `@napi-rs/canvas`, the project's only native dependency. Both canvases are Skia but not the same build, so underlays differ by a few levels out of 255 and legend text by its edges; the thermal colors are identical. `tests/e2e/cli.spec.ts` holds the two together.
 
 ## Segment Anything
 
@@ -62,7 +69,8 @@ One codebase builds for macOS (arm64) and Windows (x64); each installer is built
 | Menu | The menu bar | Hidden, but set, so its accelerators are the app's shortcuts |
 | Opening files from outside | `open-file` events, from Finder and the Dock | A second launch hands its paths to the running app and quits |
 | Recent files | **File → Open Recent** | The taskbar jump list |
-| Installer | An ad-hoc signed dmg | An unsigned NSIS installer, with Explorer entries in `build/installer.nsh` |
+| Installer | An unsigned pkg around an ad-hoc signed app | An unsigned NSIS installer, with Explorer entries in `build/installer.nsh` |
+| The `dj-thermo` command | The pkg links `/usr/local/bin/dj-thermo` to it (`build/pkg-scripts/postinstall`) | The installer adds its folder to the PATH (`build/path.ps1`) |
 
 Page-side differences, such as shortcut labels, go through `renderer/src/platform.ts`.
 
@@ -71,4 +79,4 @@ Page-side differences, such as shortcut labels, go through `renderer/src/platfor
 - `npm test`: Vitest unit tests next to the code, many comparing against the golden outputs.
 - `npm run e2e`: Playwright against the built app, including real alignment, exports that keep their temperatures, and Segment Anything on WebGPU and WASM.
 - CI (`.github/workflows/ci.yml`) runs lint, types, unit tests and e2e on Windows for every pull request and every push to main. macOS isn't covered by CI, so run the suite on a Mac before merging anything that touches macOS behavior.
-- Pushing a `v<version>` tag runs `.github/workflows/release.yml`, which builds the dmg on macOS and the installer on Windows and publishes them as one release.
+- Pushing a `v<version>` tag runs `.github/workflows/release.yml`, which builds the pkg on macOS and the installer on Windows, installs each and runs the command, and publishes them as one release.
