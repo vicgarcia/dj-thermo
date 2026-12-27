@@ -29,6 +29,8 @@ Three settings decide the colors, in the viewer's Mode, Thresholds and Render pa
 - **The mode** decides how colors spread across the band. **Absolute** spreads them evenly, so equal color steps are equal temperature steps. **Equalized** gives each color an equal share of the pixels, which brings out small differences but means colors no longer run evenly in °C. **Isotherms** paints the band in fixed steps, such as 1 °C.
 - **The out-of-band style** decides how everything outside the band looks: grayscale, dimmed grayscale, or transparent over the visual photo.
 
+![The same roof in Absolute, Equalized and Isotherms](images/modes.jpg)
+
 Use Absolute to read values off the colors, and Equalized to spot patterns.
 
 ## Comparing shots

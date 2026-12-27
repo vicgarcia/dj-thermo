@@ -32,13 +32,15 @@ Each mask in the list shows its max, min and average temperature, its size in pi
 
 Click a mask to select it. **Show masks** hides or shows every mask's tint at once.
 
+![A polygon mask named roof drawn around the whole roof and applied, with Out of band set to Transparent: only the roof is colored, over the visual photo, under the mask's blue tint. The Masks panel lists roof at max 65.5, min 29.2, avg 58.7 °C, 161,604 px, 49.3% of frame](images/masks.jpg)
+
 ## Probes
 
 **Point** pins a reading: the list shows the temperature at that spot and its coordinates. Every other shape becomes an area probe (A1, A2, ...) with its max, min and average temperature, its size in pixels and its share of the frame.
 
-Labels are editable, and probes are drawn on exported images with their labels and readings, like the `rooftop` probe in the screenshot below. **Show probes** hides or shows them, on screen and in exports.
+Labels are editable, and probes are drawn on the image and on exports with their labels and readings. **Show probes** hides or shows them, on screen and in exports.
 
-![An exported PNG: a roof in the Spectral palette over the visual photo, with an area probe labelled rooftop reading max 65.5, min 29.2 and average 58.5 °C, two point probes, and the legend](images/export.jpg)
+![Probes on the roof: an area probe labelled east wing, outlined with Auto, reading max 65.5, min 49.3, avg 59.3 °C, and two point probes, P1 at 62.8 °C and P2 at 57.7 °C. The Probes panel lists all three](images/probes.jpg)
 
 ## Auto
 
@@ -51,6 +53,8 @@ Labels are editable, and probes are drawn on exported images with their labels a
 5. Press Enter or **Accept** to keep it, or Esc or **Clear** to start over.
 
 In the Masks panel the outline goes into the selected mask, added or subtracted; in the Probes panel it becomes an area probe.
+
+![Auto in the Probes panel, segmenting on the visual photo: one click on the east wing of the roof, marked with a green dot, and Segment Anything shades the whole wing as a preview. The panel reads Score 0.83 and offers Accept and Clear](images/auto.jpg)
 
 The model loads in the background when the app starts. Until it's ready, **Auto** is disabled and the panel says *Loading the auto-select model…*. Once it's ready, the panel shows *Ready · WebGPU* or, on the processor, *Ready · CPU (slow)*. If it fails to load, **Auto** stays off and the panel says why ([Troubleshooting](troubleshooting.md#auto)).
 

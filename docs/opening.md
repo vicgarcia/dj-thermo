@@ -39,6 +39,8 @@ Folder scans skip hidden files, and the `$RECYCLE.BIN` and `System Volume Inform
 
 A folder opens as thumbnails of the thermal render, one section per subfolder. The slider at the top sets the thumbnail size.
 
+![The grid: six thumbnails of a flight in the Inferno palette, each marked T+V for a thermal and visual pair, with two of them selected. The Batch settings panel on the right reads Apply to 2 selected, and Export reads Export 2 selected](images/grid.jpg)
+
 | To | Do this |
 |---|---|
 | Select | Click. ⌘-click (Ctrl-click) adds or removes one, ⇧-click selects a range |

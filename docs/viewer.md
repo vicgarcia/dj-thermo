@@ -6,7 +6,10 @@ The viewer shows one shot: the image on the left, and the panels that control it
 
 ## Opening a shot
 
-While a shot opens, a loading screen shows its steps: decoding the thermal photo, then aligning the visual photo. The editor appears once both are done, complete. If the alignment fails, the shot still opens without the underlay, and the Underlay panel says why. If the thermal photo can't be read, the viewer says so instead.
+While a shot opens, a loading screen shows its steps: decoding the thermal photo, then aligning the visual photo. The editor appears once both are done, complete.
+
+![The loading screen: Opening DJI_20260906112646_0004_T.JPG with DJI_20260906112646_0004_V.JPG, with Decoding the thermal image checked off and Aligning the visual image in progress](images/loading.png)
+ If the alignment fails, the shot still opens without the underlay, and the Underlay panel says why. If the thermal photo can't be read, the viewer says so instead.
 
 Opening a shot as the app starts takes longer, because Segment Anything is loading at the same time.
 
@@ -19,6 +22,8 @@ Settings belong to each shot and last until you close the app or open another fo
 ### Image
 
 The files the shot is made of, and the measurement settings stored in the thermal photo:
+
+![The Image panel: the thermal and visual file names, then Size 640×512, Emissivity 0.95, Distance 5.0 m, Humidity 50%, Reflected 33.4 °C and Range 29.2 – 65.5 °C](images/image-panel.png)
 
 | Field | Meaning |
 |---|---|
@@ -37,6 +42,10 @@ How temperatures map to colors:
 | **Equalized** | Each color covers an equal share of the pixels, which brings out small differences where temperatures cluster. Colors no longer run evenly in °C |
 | **Isotherms** | The band splits into fixed steps (**Band step**, 1 °C by default), so areas at the same temperature share one color and the edges read like contour lines |
 
+![The same roof in the three modes, without the visual underlay: Absolute and Equalized in Inferno, where Equalized brings out more texture on the roof, and Isotherms in Turbo, where each 1 °C step is one flat color](images/modes.jpg)
+
+Each mode remembers its own palette: Absolute and Equalized start on Inferno, Isotherms on Turbo.
+
 ### Thresholds
 
 The temperature band: which temperatures get the palette's colors. The histogram shows how many pixels sit at each temperature, colored as they render.
@@ -44,6 +53,8 @@ The temperature band: which temperatures get the palette's colors. The histogram
 - Drag across the histogram, move the **Lower** and **Upper** sliders, or type values to fix the band in °C.
 - **Reset to full range** goes back to the automatic band: the coldest to the hottest pixel.
 - When masks are applied, the histogram and the band cover only the masked pixels ([Masks and probes](masks-and-probes.md#masks)).
+
+![A fixed band from 48 to 65.5 °C with Out of band set to Transparent: only the hottest roof faces and the driveway are colored, in the Spectral palette, over the visual photo. The histogram grays out the pixels below the band, and the Render and Underlay panels sit below it, with the fit line reading scale 0.990× nominal, shift (4, 2) px, edge score 0.24](images/band.jpg)
 
 ### Render
 
