@@ -16,6 +16,8 @@ permissions:
 jobs:
   build:
     strategy:
+      # let each OS finish, so one's failure doesn't hide the other's
+      fail-fast: false
       matrix:
         include:
           # apple silicon, the only arch the pkg targets
@@ -85,7 +87,7 @@ jobs:
           if ($got -ne $version) { throw "dj-thermo --version printed '$got', expected $version" }
           dj-thermo render tests/fixtures --out "$env:RUNNER_TEMP\renders" --json
           if ($LASTEXITCODE) { throw "render exited $LASTEXITCODE" }
-          & 'C:\Program Files\Git\bin\bash.exe' -c "'$($added.Replace('\', '/'))/dj-thermo' --version"
+          & 'C:\Program Files\Git\bin\bash.exe' -c "'$($added.Replace('\', '/'))/dj-thermo' info tests/fixtures"
           if ($LASTEXITCODE) { throw "the git bash command exited $LASTEXITCODE" }
           $home_ = Split-Path (Split-Path $added)
           # _?= keeps the uninstaller in place, so -Wait waits for the work and not for a copy of it

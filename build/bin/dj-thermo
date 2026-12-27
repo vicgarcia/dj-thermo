@@ -13,6 +13,8 @@ while [ -L "$self" ]; do
   esac
 done
 resources=$(cd "$(dirname "$self")/.." && pwd)
+# git bash says /c/Users/..., which it doesn't reliably translate for a windows program
+if command -v cygpath >/dev/null 2>&1; then resources=$(cygpath -m "$resources"); fi
 
 exe="$resources/../MacOS/dj thermo"
 [ -f "$exe" ] || exe="$resources/../dj-thermo.exe"
